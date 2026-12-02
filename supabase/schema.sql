@@ -207,6 +207,12 @@ revoke insert, update, delete on public.players, public.player_auth, public.play
 revoke all on public.player_secrets from anon, authenticated;
 revoke all on public.saves from anon;
 
+-- Say exactly what a signed-in player may touch. (New Supabase projects no longer hand these out by default.)
+grant usage on schema public to anon, authenticated;
+grant select on public.players, public.player_auth, public.profiles, public.boss_records, public.game_ids, public.trades,
+  public.trade_limits, public.guild_boss, public.guild_boss_hits, public.guild_boss_rewards, public.feed to authenticated;
+grant select, insert, update on public.saves to authenticated;
+
 -- =====================================================================
 -- Helpers
 -- =====================================================================
