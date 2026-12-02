@@ -3,7 +3,7 @@ import { game } from '../game.js';
 import { COMBAT } from '../data/combat.js';
 import { SLOTS, GEAR_BY_ID, RARITIES, SETS, STAT_LABELS } from '../data/gear.js';
 import { ITEM_BY_ID } from '../data/items.js';
-import { getCombatStats, setCounts } from '../engine/stats.js';
+import { getCombatStats, setCounts, bagSize } from '../engine/stats.js';
 import { equipGear, unequipGear, salvageGear, salvageUpTo, salvageYield, enchantGear, canEnchant, enchantCost, findGear, isEquipped } from '../engine/gear.js';
 import { h, gearTile, fmt, toast, sheet, confirmSheet } from './dom.js';
 import { affixLine, baseStatLine, gearName, rarityOf, setBonusLines, statText } from './text.js';
@@ -52,7 +52,7 @@ export const gearPage = {
           ...setBonusLines(id).map(([need, text]) => h('div.perk' + (n >= need ? '.on' : ''), h('span.pill', need), h('span.grow', text)))));
       }
     }
-    kids.push(h('h3.group', `Bag (${s.bag.length}/${COMBAT.gearBagSize})`),
+    kids.push(h('h3.group', `Bag (${s.bag.length}/${bagSize(s)})`),
       h('div.row',
         h('button.btn', { onclick: () => { s.autoSalvage = s.autoSalvage >= 2 ? -1 : s.autoSalvage + 1; game.onChange(); } }, `Auto-salvage: ${SALVAGE_LABELS[s.autoSalvage + 1]}`),
         h('button.btn', { onclick: () => {

@@ -221,3 +221,8 @@ div.mastery-btn { pointer-events: none; }
 .statgrid b { font-variant-numeric: tabular-nums; }
 button.banner { width: 100%; }
 .coin.big-coin { width: 24px; height: 24px; margin: 4px; flex: none; }
+
+/* Stage 4: pets */
+.float.pethit { font-size: 14px; top: 64px; }
+.tile.pet { border-radius: 50% 50% 12px 12px; }
+.arena .side .row { gap: 4px; align-items: flex-end; justify-content: center; }

@@ -83,6 +83,9 @@ const cooking = [
   A('cooking', 'cook_hunters_roast',  "Hunter's Roast",    24, 7.0,  cx(24, 7, 2.5),  [['hunters_roast', 1]],     [], [['cooked_venison', 2], ['thornberry', 2], ['wild_garlic', 2]], 'Feasts'),
   A('cooking', 'cook_scholars_broth', "Scholar's Broth",   36, 8.0,  cx(36, 8, 2.5),  [['scholars_broth', 1]],    [], [['cooked_ghostfish', 2], ['gravemoss', 2]], 'Feasts'),
   A('cooking', 'cook_frostfire',      'Frostfire Banquet', 60, 9.0,  cx(60, 9, 2.5),  [['frostfire_banquet', 1]], [], [['cooked_lavaeel', 2], ['cooked_mammoth', 2], ['emberroot', 2]], 'Feasts'),
+  A('cooking', 'cook_beast_biscuit', 'Beast Biscuit', 6,  4.0, cx(6, 4, 1.5),  [['beast_biscuit', 1]], [], [['cooked_rabbit', 1], ['bones', 2]], 'Pet treats'),
+  A('cooking', 'cook_hearty_treat',  'Hearty Treat',  32, 6.0, cx(32, 6, 1.5), [['hearty_treat', 1]],  [], [['cooked_stalker', 1], ['bones', 3], ['beast_fang', 1]], 'Pet treats'),
+  A('cooking', 'cook_royal_treat',   'Royal Treat',   74, 8.0, cx(74, 8, 1.5), [['royal_treat', 1]],   [], [['cooked_croc', 2], ['beast_fang', 2], ['pearl', 1]], 'Pet treats'),
   A('cooking', 'cook_dragon_feast',   'Dragon Feast',      90, 10.0, cx(90, 10, 2.5), [['dragon_feast', 1]],      [], [['cooked_wyvern', 2], ['cooked_skysalmon', 2], ['dragonthistle', 2]], 'Feasts'),
 ];
 
@@ -111,6 +114,7 @@ const alchemy = [
   P('brew_nightveil',       'nightveil',       'Nightveil Draught',       58, 7.5, [['magma_core', 1], ['emberroot', 2]], 1, 'Battle potions'),
   P('brew_seers',           'seers_draught',   "Seer's Draught",          72, 8.5, [['hag_eye', 1], ['nightshade', 2]], 1, 'Battle potions'),
   P('brew_dragonbane',      'dragonbane',      'Dragonbane Elixir',       88, 10.0, [['drake_claw', 1], ['dragonthistle', 2]], 1, 'Battle potions'),
+  P('brew_astral',          'astral_elixir',   'Astral Elixir',           95, 10.0, [['astral_dust', 1], ['dragonthistle', 2]], 1, 'Battle potions'),
   P('brew_dragons_insight', 'dragons_insight', "Dragon's Insight",        90, 10.0, [['dragonthistle', 2], ['star_sapphire', 1]]),
 ];
 

@@ -8,10 +8,12 @@ import { GEAR_BY_ID } from '../data/gear.js';
 import { levelProgress, xpForLevel } from '../data/formulas.js';
 import { stopAction, setFood, skillLevel } from '../engine/actions.js';
 import { startCombat, startDungeon, zoneUnlocked, bossUnlocked, dungeonUnlocked, zoneKills, bestiaryRank, canFight } from '../engine/combat.js';
-import { getCombatStats } from '../engine/stats.js';
-import { h, tile, itemTile, monsterTile, fmt, toast, sheet, confirmSheet } from './dom.js';
+import { getCombatStats, activePet, petForm } from '../engine/stats.js';
+import { h, tile, itemTile, monsterTile, petTile, fmt, toast, sheet, confirmSheet } from './dom.js';
 import { AFF_MARK, AFF_WORD, affinityList, fmtSecs, gearName, rarityOf } from './text.js';
 import { navigate } from './app.js';
+
+const shownZones = s => ZONES.filter(z => !z.asc || (s.ascensions || 0) >= z.asc);
 
 // Chips showing what a monster is weak to and resists. Hidden until 10 kills.
 export function affinityChips(state, m, force = false) {
@@ -38,8 +40,10 @@ function fightPanel() {
   const r = {
     title: h('div.label'), mTile: h('span'), mName: h('div.name'), mHp: h('i'), mHpTxt: h('span'), mAtk: h('i'),
     pHp: h('i'), pHpTxt: h('span'), cast: h('i'), castName: h('span'), status: h('div.chips'), floats: h('div.floats'),
-    log: h('div.loot-log'), food: h('span.sub'),
+    log: h('div.loot-log'), food: h('span.sub'), pet: h('span'),
   };
+  const pet = activePet(game.state);
+  if (pet) { r.pet.append(petTile(pet, 'lg')); r.pet.title = petForm(pet).name; }
   r.el = h('div.fight',
     h('div.row.between', r.title, h('button.btn.stop.small', { onclick: () => {
       const leave = () => { stopAction(game.state); game.onChange(); };
@@ -47,7 +51,7 @@ function fightPanel() {
       else leave();
     } }, 'Flee')),
     h('div.arena',
-      h('div.side', tile('#9a7af0', '☻', 'xl'), h('div.sub', 'You')),
+      h('div.side', h('div.row', tile('#9a7af0', '☻', 'xl'), r.pet), h('div.sub', 'You')),
       r.floats,
       h('div.side', r.mTile, r.mName)),
     h('div.bars',
@@ -95,9 +99,9 @@ function drawFight(r) {
 function floatHits(r, hits) {
   for (const hit of hits.slice(-6)) {
     const txt = hit.miss ? 'miss' : (hit.crit ? '✦' : '') + fmt(hit.dmg);
-    const el = h('span.float.' + (hit.on === 'm' ? 'right' : 'left') + (hit.crit ? '.crit' : '') + (hit.miss ? '.miss' : '') + (hit.burn ? '.burn' : ''),
+    const el = h('span.float.' + (hit.on === 'm' ? 'right' : 'left') + (hit.crit ? '.crit' : '') + (hit.miss ? '.miss' : '') + (hit.burn ? '.burn' : '') + (hit.pet ? '.pethit' : ''),
       { style: `--c:${hit.on === 'p' ? '#e04a4a' : hit.school ? SCHOOL_BY_ID[hit.school].color : hit.burn ? SCHOOL_BY_ID.fire.color : '#ece6f5'};--x:${Math.round(Math.random() * 40 - 20)}px` },
-      txt + (hit.aff === 'weak' ? ' ▲' : hit.aff === 'resist' || hit.aff === 'immune' ? ' ▼' : ''));
+      (hit.pet ? '❖' : '') + txt + (hit.aff === 'weak' ? ' ▲' : hit.aff === 'resist' || hit.aff === 'immune' ? ' ▼' : ''));
     r.floats.append(el);
     setTimeout(() => el.remove(), 900);
     if (!hit.miss) {
@@ -118,7 +122,7 @@ export const combatPage = {
     const s = game.state, root = this.root;
     root.replaceChildren();
     this.fighting = !!s.combat;
-    this.zoneSig = ZONES.map(z => zoneUnlocked(s, z.id)).join();
+    this.zoneSig = ZONES.map(z => zoneUnlocked(s, z.id)).join() + s.activePet;
     this.fp = null;
     if (s.combat) { this.fp = fightPanel(); root.append(this.fp.el); }
 
@@ -134,7 +138,7 @@ export const combatPage = {
 
     root.append(h('h3.group', 'Zones'));
     this.zr = {};
-    for (const z of ZONES) {
+    for (const z of shownZones(s)) {
       const open = zoneUnlocked(s, z.id), sub = h('div.sub');
       this.zr[z.id] = sub;
       root.append(h('button.card' + (open ? '' : '.locked'), {
@@ -145,13 +149,13 @@ export const combatPage = {
   },
   update() {
     const s = game.state;
-    if (!!s.combat !== this.fighting || this.zoneSig !== ZONES.map(z => zoneUnlocked(s, z.id)).join()) return this.build();
+    if (!!s.combat !== this.fighting || this.zoneSig !== ZONES.map(z => zoneUnlocked(s, z.id)).join() + s.activePet) return this.build();
     const lvl = skillLevel(s, 'spellcasting'), xp = s.skills.spellcasting.xp, st = getCombatStats(s);
     this.r.lvl.textContent = `Level ${lvl}`;
     this.r.xp.textContent = lvl >= 99 ? `${fmt(xp)} XP` : `${fmt(xp)} / ${fmt(xpForLevel(lvl + 1))} XP`;
     this.r.bar.style.width = levelProgress(xp) * 100 + '%';
     this.r.stats.textContent = `HP ${fmt(st.maxHp)} · Spell Power ${Math.round(st.sp)} · Ward ${Math.round(st.ward)} · Crit ${Math.round(st.crit * 100)}%`;
-    for (const z of ZONES) {
+    for (const z of shownZones(s)) {
       const open = zoneUnlocked(s, z.id), boss = zoneMonsters(z.id).find(m => m.boss);
       this.zr[z.id].textContent = !open ? 'Locked' : s.kills[boss.id] ? `Boss defeated · ${fmt(zoneKills(s, z.id))} kills` : `${fmt(zoneKills(s, z.id))} kills · ${z.blurb}`;
     }

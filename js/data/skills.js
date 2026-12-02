@@ -13,6 +13,6 @@ export const SKILLS = [
   { id: 'taming',       name: 'Beast Taming',  group: 'Companion', color: '#e07ab0', glyph: 'T', stage: 4, blurb: 'Hatch, raise and evolve pets.' },
 ];
 
-export const CURRENT_STAGE = 3;
+export const CURRENT_STAGE = 4;
 export const SKILL_BY_ID = Object.fromEntries(SKILLS.map(s => [s.id, s]));
 export const isSkillLive = s => s.stage <= CURRENT_STAGE;

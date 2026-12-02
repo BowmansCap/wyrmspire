@@ -7,7 +7,7 @@ import { ACTIONS } from '../data/actions.js';
 import { MASTERY } from '../data/mastery.js';
 import { CONFIG } from '../data/config.js';
 import { levelForXp, durationMs, xpGain } from '../data/formulas.js';
-import { gearEffects } from './stats.js';
+import { permEffects } from './stats.js';
 
 export const masteryXp = (state, actionId) => state.mastery[actionId] || 0;
 export const masteryLevel = (state, actionId) => levelForXp(masteryXp(state, actionId));
@@ -75,8 +75,9 @@ export function getMods(state, action) {
   }
 
   // Gear affixes and permanent account bonuses that reach outside combat
-  for (const e of gearEffects(state)) {
-    if (e.stat === 'xpAll') m.xp += e.value;
+  for (const e of permEffects(state)) {
+    if (e.on) { if (effectApplies(e, skill)) apply(m, e.stat, e.value); }
+    else if (e.stat === 'xpAll') m.xp += e.value;
     else if (e.stat === 'skillXp' && skill.group !== 'Combat') m.xp += e.value;
     else if (e.stat === 'gatherSpeed' && gathering) m.time -= e.value;
   }

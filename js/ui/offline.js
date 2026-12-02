@@ -13,7 +13,8 @@ export function showAwaySummary(sum) {
   if (sum.idle) {
     rows.push(h('p.sub', 'Nothing was running, so nothing was gained. Start an action or a fight before you leave next time.'));
   } else {
-    rows.push(h('p.sub', sum.wasCombat ? sum.actionName : `${sum.actionName} × ${fmt(sum.actions)}`));
+    rows.push(h('p.sub', !sum.actionName ? 'You were not doing anything yourself, but your pets kept working.' : sum.wasCombat ? sum.actionName : `${sum.actionName} × ${fmt(sum.actions)}`));
+    if (sum.hatched?.length) rows.push(h('p.up', `${sum.hatched.length} egg${sum.hatched.length > 1 ? 's' : ''} hatched! Visit the Pets tab.`));
     if (sum.died) rows.push(h('p.warn', `You were defeated by ${MONSTER_BY_ID[sum.died.monster].name}, which ended the fighting early. You lost nothing${sum.died.dungeon ? ' except that run\'s chest' : ''}.`));
     if (sum.noRunes) rows.push(h('p.warn', 'You ran out of runes and fell back to Wand Spark, so kills were slow. Runecrafting makes more.'));
     if (sum.dungeonClears) rows.push(h('p.up', `Dungeon cleared ${sum.dungeonClears} time${sum.dungeonClears > 1 ? 's' : ''}.`));

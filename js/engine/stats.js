@@ -1,9 +1,13 @@
-// The player's combat stats: level + gear + affixes + set bonuses + potions + bestiary bonuses.
-// Later stages add talents, pets and ascension perks to collectEffects().
+// Every permanent bonus in one place, and the player's combat stats built from them.
+// Sources: gear, affixes, set bonuses, bestiary, the active pet, talents, Ascension perks,
+// the Guild Mark shop and quest rewards. Potions are added where they are used.
 import { COMBAT, SCHOOLS } from '../data/combat.js';
 import { GEAR_BY_ID, SETS, AFFIX_BY_ID } from '../data/gear.js';
 import { ITEM_BY_ID } from '../data/items.js';
 import { ZONES, zoneMonsters } from '../data/monsters.js';
+import { FAMILIES } from '../data/pets.js';
+import { TALENT_BY_ID } from '../data/talents.js';
+import { ASC_PERK_BY_ID, SHOP_BY_ID } from '../data/ascension.js';
 import { levelForXp } from '../data/formulas.js';
 
 export const equipped = state => Object.values(state.equip).filter(Boolean);
@@ -19,7 +23,17 @@ export function setCounts(state) {
 export const zoneBestiaryDone = (state, zoneId) =>
   zoneMonsters(zoneId).every(m => (state.kills[m.id] || 0) >= COMBAT.bestiary[2]);
 
-// Every { stat, value } from gear and permanent account bonuses (not potions).
+// A pet's form, with a dragon's element filled in.
+const cap = s => s[0].toUpperCase() + s.slice(1);
+export function petForm(pet) {
+  const f = FAMILIES[pet.family].forms[pet.form];
+  if (!pet.element) return f;
+  return { name: f.name.replace('$', cap(pet.element)), text: f.text,
+    effects: f.effects.map(e => ({ ...e, stat: e.stat.replace('$', pet.element) })) };
+}
+export const activePet = state => (state.activePet && state.pets.find(p => p.uid === state.activePet)) || null;
+
+// Every { stat, value } from gear and bestiary (not potions).
 export function gearEffects(state) {
   const out = [];
   for (const g of equipped(state)) {
@@ -35,11 +49,39 @@ export function gearEffects(state) {
   return out;
 }
 
+const ranked = (out, ranks, table) => {
+  for (const [id, rank] of Object.entries(ranks || {})) {
+    const def = table[id];
+    if (def && rank > 0) for (const e of def.effects) out.push({ ...e, value: e.value * rank });
+  }
+};
+
+// Everything permanent: { stat, value, on? }. Effects with `on` are skilling bonuses (engine/mods.js);
+// the rest are combat stats or special stats read with special().
+export function permEffects(state) {
+  const out = gearEffects(state);
+  const pet = activePet(state);
+  if (pet) out.push(...petForm(pet).effects);
+  ranked(out, state.talents, TALENT_BY_ID);
+  ranked(out, state.ascPerks, ASC_PERK_BY_ID);
+  ranked(out, state.shop, SHOP_BY_ID);
+  if (state.questPerks) out.push(...state.questPerks);
+  return out;
+}
+
+// Sum of one special stat (dutySlots, offlineHours, flag_spellweaver, ...)
+export function special(state, key) {
+  let n = 0;
+  for (const e of permEffects(state)) if (e.stat === key && !e.on) n += e.value;
+  return n;
+}
+export const bagSize = state => COMBAT.gearBagSize + special(state, 'bagSpace');
+
 export function getCombatStats(state) {
   const L = levelForXp(state.skills.spellcasting.xp);
   const t = {};
   const add = (stat, v) => { t[stat] = (t[stat] || 0) + v; };
-  for (const e of gearEffects(state)) add(e.stat, e.value);
+  for (const e of permEffects(state)) if (!e.on) add(e.stat, e.value);
   for (const b of [...state.buffs.potion, ...state.buffs.feast]) {
     if (!b) continue;
     for (const e of ITEM_BY_ID[b.id].buff.effects) if (e.on === 'combat') add(e.stat, e.value);
@@ -63,5 +105,7 @@ export function getCombatStats(state) {
     gold: g('gold'),
     loot: g('loot'),
     combatXp: g('combatXp'),          // 'xpAll' bonuses reach combat through engine/mods.js
+    petDmg: g('petDmg'), petSpeed: g('petSpeed'),
+    spellweaver: g('flag_spellweaver') > 0, bonded: g('flag_bonded') > 0,
   };
 }

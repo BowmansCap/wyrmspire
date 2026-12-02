@@ -31,7 +31,7 @@ export const skillsPage = {
       const lvl = h('span.lvl', live ? `Lv ${skillLevel(s, sk.id)}` : 'Locked');
       const bar = h('div.bar.thin', h('i', { style: `width:${live ? levelProgress(s.skills[sk.id].xp) * 100 : 0}%;background:${sk.color}` }));
       const card = h('button.card.skill' + (live ? '' : '.locked'), {
-        onclick: () => live ? (sk.id === 'spellcasting' ? navigate('combat') : navigate('skill', { id: sk.id })) : toast(`${sk.name} arrives in build stage ${sk.stage}.`),
+        onclick: () => live ? (sk.id === 'spellcasting' ? navigate('combat') : sk.id === 'taming' ? navigate('pets') : navigate('skill', { id: sk.id })) : toast(`${sk.name} arrives in build stage ${sk.stage}.`),
       }, tile(sk.color, sk.glyph, 'lg'),
         h('div.grow', h('div.name', sk.name, lvl), h('div.sub', live ? sk.blurb : `Coming in stage ${sk.stage}`), bar));
       this.refs[sk.id] = { lvl, bar: bar.firstChild, card };

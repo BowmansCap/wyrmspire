@@ -35,6 +35,24 @@ export function newState(now = Date.now()) {
     records: {},            // boss or dungeon id -> best time in ms
     dungeonClears: {},
     lastDeath: null,
+
+    // Pets
+    pets: [],               // { uid, family, form, element?, xp }
+    activePet: null,        // uid of the pet fighting beside you
+    duty: [],               // { pet, action, progressMs } pets out gathering
+    incubators: [],         // { egg, leftMs, totalMs }
+
+    // Talents, quests, Ascension
+    talents: {},            // nodeId -> rank
+    respecs: 0,
+    quests: {},             // chainId -> { step, n }
+    questPerks: [],         // permanent { stat, value } rewards from quest chains
+    daily: null,            // { day, tasks }
+    marks: 0,               // Guild Marks
+    shop: {},               // shop upgrade id -> rank
+    ascensions: 0,
+    shards: 0,
+    ascPerks: {},           // perk id -> rank
   };
   s0.bank.arcane_rune = 300;   // enough for the first few goblins
   return s0;
@@ -55,7 +73,7 @@ export function migrate(raw) {
   s.pool = raw.pool || {};
   s.tools = raw.tools || {};
   s.buffs = {
-    potion: fresh.buffs.potion.map((_, i) => raw.buffs?.potion?.[i] || null),
+    potion: Array.from({ length: Math.max(fresh.buffs.potion.length, raw.buffs?.potion?.length || 0) }, (_, i) => raw.buffs?.potion?.[i] || null),
     feast: fresh.buffs.feast.map((_, i) => raw.buffs?.feast?.[i] || null),
   };
   s.version = CONFIG.saveVersion;

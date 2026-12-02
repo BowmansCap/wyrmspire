@@ -68,7 +68,7 @@ export const bestiaryPage = {
     const s = game.state, T = COMBAT.bestiary;
     this.lastSig = this.sig();
     const kids = [h('p.sub', `Each entry fills in as you fight: weaknesses at ${T[0]} kills, the drop table at ${T[1]}, and at ${fmt(T[2])} a permanent +5% damage and +5% double loot against that monster. Finish every entry in a zone for a permanent bonus.`)];
-    for (const z of ZONES) {
+    for (const z of ZONES.filter(z => !z.asc || (game.state.ascensions || 0) >= z.asc)) {
       const seen = zoneMonsters(z.id).some(m => s.kills[m.id]);
       kids.push(h('h3.group', z.name));
       kids.push(h('div.perk' + (zoneBestiaryDone(s, z.id) ? '.on' : ''), h('span.pill', 'Zone'), h('span.grow', `Complete all entries: ${z.bonus.label}`)));

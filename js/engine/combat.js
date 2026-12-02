@@ -11,6 +11,8 @@ import { getCombatStats } from './stats.js';
 import { getMods } from './mods.js';
 import { rollGear, addGear } from './gear.js';
 import { addItem, addXp, give, take, tickBuffs, skillLevel } from './core.js';
+import { petAttack, petHit, addPetXp } from './pets.js';
+import { PETS } from '../data/pets.js';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const COMBAT_ACTION = { id: '_combat', skill: 'spellcasting' };     // lets potions like Sage's Brew apply to combat XP
@@ -19,6 +21,7 @@ const COMBAT_ACTION = { id: '_combat', skill: 'spellcasting' };     // lets poti
 export const zoneKills = (state, zoneId) => zoneMonsters(zoneId).reduce((n, m) => n + (m.boss ? 0 : state.kills[m.id] || 0), 0);
 export function zoneUnlocked(state, zoneId) {
   const z = ZONE_BY_ID[zoneId];
+  if (z.asc && (state.ascensions || 0) < z.asc) return false;
   return z.index === 0 || (state.kills[zoneBoss(ZONES[z.index - 1].id).id] || 0) > 0;
 }
 export const bossUnlocked = (state, zoneId) => zoneKills(state, zoneId) >= COMBAT.bossKillsToUnlock;
@@ -67,7 +70,7 @@ export function expectedHit(state, st, spellId, monster) {
 // ---------- Starting and stopping ----------
 function freshFight(dungeon = null) {
   return { monster: null, mhp: 0, pT: 0, mT: 0, cur: null, slot: 0, stacks: 0, burn: null, burnT: 0, chill: 0, curse: 0,
-    respawn: COMBAT.startDelayMs, fightMs: 0, dungeon };
+    respawn: COMBAT.startDelayMs, fightMs: 0, casts: 0, petT: PETS.attackMs, dungeon };
 }
 
 export function startCombat(state, monsterId) {
@@ -105,7 +108,9 @@ function spawn(state, c, st) {
 function playerCast(state, c, st, m, rng, sum) {
   let spell = c.cur ? SPELL_BY_ID[c.cur] : null;
   if (spell && !hasRunes(state, spell)) spell = null;
-  if (spell && !(st.runeSave > 0 && rng() < st.runeSave)) for (const r of spell.runes) take(state, r.item, r.qty, sum);
+  c.casts = (c.casts || 0) + 1;
+  const woven = st.spellweaver && c.casts % 3 === 0;          // Spellweaver: every third cast is free and stronger
+  if (spell && !woven && !(st.runeSave > 0 && rng() < st.runeSave)) for (const r of spell.runes) take(state, r.item, r.qty, sum);
   if (spell?.school === 'shadow') state.hp = Math.max(1, state.hp - Math.round(st.maxHp * COMBAT.shadow.hpCost));
 
   const hitChance = clamp(st.acc / (st.acc + m.eva), 0.05, 0.95);
@@ -117,6 +122,7 @@ function playerCast(state, c, st, m, rng, sum) {
       + (bestiaryRank(state, m.id) >= 3 ? COMBAT.bestiaryBonus.dmg : 0);
     if (spell?.school === 'arcane') mult *= 1 + c.stacks * COMBAT.arcane.perStack;
     if (c.curse > 0) mult *= 1 + COMBAT.shadow.curse;
+    if (woven) mult *= 1.5;
     const aff = spell ? COMBAT.affinity[m.aff[spell.school]] ?? 1 : 1;
     const crit = rng() < st.crit;
     const roll = COMBAT.dmgRoll[0] + (COMBAT.dmgRoll[1] - COMBAT.dmgRoll[0]) * rng();
@@ -200,6 +206,7 @@ function finishDungeon(state, c, rng, sum) {
   state.dungeonClears[d.id] = (state.dungeonClears[d.id] || 0) + 1;
   state.records[d.id] = Math.min(state.records[d.id] || Infinity, c.dungeon.ms);
   sum.dungeonClears++;
+  (sum.dungeons ||= {})[d.id] = (sum.dungeons[d.id] || 0) + 1;
   c.dungeon = { id: d.id, wave: 0, ms: 0, foodLeft: COMBAT.dungeonFood, chest: { gold: 0, items: {}, gear: [] } };   // go again
 }
 
@@ -211,6 +218,8 @@ function onKill(state, c, st, m, rng, sum) {
 
   const xpMult = getMods(state, COMBAT_ACTION).xp + st.combatXp;
   addXp(state, 'spellcasting', Math.round(m.xp * xpMult), sum);
+  const pet = petAttack(state, st);
+  if (pet) addPetXp(state, pet.pet, m.xp * PETS.killXpShare, sum);
 
   const loot = rollLoot(state, c, st, m, rng);
   if (c.dungeon) {
@@ -239,6 +248,8 @@ export function processCombat(state, ms, rng, sum) {
   const c = state.combat;
   if (!c) { state.active = null; return 0; }
   let st = getCombatStats(state), left = ms;
+  let pet = petAttack(state, st);
+  if (c.petT == null) c.petT = PETS.attackMs;
   const regen = (COMBAT.regenFlat + st.maxHp * COMBAT.regenPct) / 1000;   // HP per ms
   if (state.hp > st.maxHp) state.hp = st.maxHp;
 
@@ -248,12 +259,13 @@ export function processCombat(state, ms, rng, sum) {
       c.respawn -= dt; left -= dt;
       state.hp = Math.min(st.maxHp, state.hp + regen * dt);
       if (c.dungeon) c.dungeon.ms += dt;
-      if (c.respawn <= 0) { st = getCombatStats(state); spawn(state, c, st); }
+      if (c.respawn <= 0) { st = getCombatStats(state); pet = petAttack(state, st); spawn(state, c, st); }
       continue;
     }
     const m = MONSTER_BY_ID[c.monster];
-    const dt = Math.min(left, c.pT, c.mT, c.burn ? c.burnT : Infinity);
+    const dt = Math.min(left, c.pT, c.mT, c.burn ? c.burnT : Infinity, pet ? c.petT : Infinity);
     left -= dt; c.pT -= dt; c.mT -= dt; c.fightMs += dt;
+    if (pet) c.petT -= dt;
     state.hp = Math.min(st.maxHp, state.hp + regen * dt);
     if (c.burn) c.burnT -= dt;
     if (c.chill > 0) c.chill -= dt;
@@ -264,6 +276,11 @@ export function processCombat(state, ms, rng, sum) {
       c.mhp -= c.burn.dmg;
       sum.hits?.push({ on: 'm', dmg: c.burn.dmg, burn: true });
       if (--c.burn.ticks <= 0) c.burn = null; else c.burnT = COMBAT.burn.everyMs;
+    }
+    if (pet && c.petT <= 0) {
+      const dmg = petHit(pet, m);
+      c.mhp -= dmg; c.petT = pet.ms;
+      sum.hits?.push({ on: 'm', dmg, pet: true, school: pet.element });
     }
     if (c.mhp > 0 && c.pT <= 0) playerCast(state, c, st, m, rng, sum);
     if (c.mhp <= 0) { onKill(state, c, st, m, rng, sum); continue; }

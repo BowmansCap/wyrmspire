@@ -96,3 +96,12 @@ export function monsterTile(m, size = '') {
   return t;
 }
 export const actionTile = (a, size = '') => a.gear ? baseTile(a.gear, size) : itemTile(a.out[0].item, size);
+
+// ---------- Placeholder sprite for pets ----------
+import { FAMILIES } from '../data/pets.js';
+export function petTile(pet, size = '') {
+  const t = tile(pet.element ? ({ fire: '#e0603c', frost: '#9ad8f0', arcane: '#6ac4e0', nature: '#6fae4a', shadow: '#9a6ad0' })[pet.element] : FAMILIES[pet.family].color,
+    FAMILIES[pet.family].name[0], size);
+  t.classList.add('pet');
+  return t;
+}

@@ -28,7 +28,11 @@ export const ZONES = [
   { id: 'peaks',   name: 'Dragon Peaks',      level: 85, color: '#c44a4a', essence: 'essence_t7', reagent: 'drake_claw',
     blurb: 'Every dragon here answers to a different element.',
     bonus: { label: '+5% spell damage', effects: [{ stat: 'allDmg', value: 0.05 }] } },
-].map((z, i) => ({ ...z, index: i, tier: i + 1, set: TIER_SETS[i] }));
+  // Only opens after your first Ascension.
+  { id: 'rift',    name: 'Astral Rift',       level: 90, color: '#8a7af0', essence: 'essence_t7', reagent: 'astral_dust', asc: 1,
+    blurb: 'A tear in the sky above the peaks. Only the ascended can enter.',
+    bonus: { label: '+5% critical chance', effects: [{ stat: 'crit', value: 0.05 }] } },
+].map((z, i) => ({ ...z, index: i, tier: i + 1, set: TIER_SETS[i] || 't7' }));
 export const ZONE_BY_ID = Object.fromEntries(ZONES.map(z => [z.id, z]));
 
 const W = 'weak', R = 'resist', X = 'immune';
@@ -76,6 +80,12 @@ const RAW = [
   M('peaks', 'stormwing',   'Stormwing',   6, { nature: W, arcane: X, frost: R }, [['prismatic_crystal', 0.2, 1, 1]], { speed: 0.85, hit: 0.95 }),
   M('peaks', 'elder_drake', 'Elder Shadow Drake', 9, { arcane: W, shadow: X, fire: R }, [['dragonglass', 0.3, 1, 2]], { hp: 1.3, hit: 1.2 }),
   M('peaks', 'vyraxis',     'Vyraxis the Ashen', 12, { frost: W, shadow: W, fire: X, nature: R }, [['star_sapphire', 1, 1, 2]], { boss: true }),
+  // Astral Rift (after Ascension)
+  M('rift', 'star_wisp',     'Star Wisp',     0,  { shadow: W, arcane: X }, [], { hp: 0.9, speed: 0.85 }),
+  M('rift', 'void_stalker',  'Void Stalker',  3,  { arcane: W, fire: W, shadow: X }, [['prismatic_crystal', 0.3, 1, 2]], { hit: 1.15 }),
+  M('rift', 'comet_drake',   'Comet Drake',   6,  { frost: W, fire: X, nature: R }, [['drake_scale', 0.4, 1, 2]], { hp: 1.3, hit: 1.2 }),
+  M('rift', 'astral_titan',  'Astral Titan',  9,  { nature: W, arcane: R, frost: R }, [['dragonglass', 0.5, 1, 3]], { hp: 1.6, speed: 1.3, hit: 1.35 }),
+  M('rift', 'the_unmaker',   'The Unmaker',   12, { nature: W, shadow: W, arcane: X, fire: R }, [['star_sapphire', 1, 2, 4]], { boss: true }),
 
   // Dungeon bosses (not fought in the open zone)
   M('warrens', 'd_skarn',    'Broodmother Skarn',          11, { fire: W, frost: W, shadow: R }, [], { dboss: true }),
@@ -85,7 +95,20 @@ const RAW = [
   M('wastes',  'd_azmar',    'Cinderlord Azmar',           15, { frost: W, arcane: W, fire: X, nature: R }, [], { dboss: true }),
   M('fen',     'd_queen',    'The Queen of Shades',        15, { arcane: W, fire: W, shadow: X, frost: R }, [], { dboss: true }),
   M('peaks',   'd_kaldrath', 'Kaldrath the World-Burner',  14, { frost: W, nature: W, fire: X, shadow: R }, [], { dboss: true }),
+  M('rift',    'd_eclipse',  'Eclipse, the Last Star',     15, { frost: W, shadow: W, arcane: X, fire: X }, [], { dboss: true }),
 ];
+
+// Eggs. Gleaming eggs turn up anywhere past the first zone; dragon eggs only come from bosses.
+const DRAGON_EGGS = {
+  hrimgar: ['frost', 1 / 50], forge_tyrant: ['fire', 1 / 50], hollow_king: ['shadow', 1 / 50], vyraxis: ['arcane', 1 / 40], the_unmaker: ['arcane', 1 / 20],
+  d_arachne: ['nature', 1 / 30], d_isvald: ['frost', 1 / 15], d_azmar: ['fire', 1 / 15], d_queen: ['shadow', 1 / 15], d_kaldrath: ['nature', 1 / 12], d_eclipse: ['arcane', 1 / 8],
+};
+for (const m of RAW) {
+  if (m.zone !== 'warrens') m.drops.push(['gleaming_egg', m.boss || m.dboss ? 1 / 20 : 1 / 500, 1, 1]);
+  else if (!m.dboss) m.drops.push(['mottled_egg', m.boss ? 0.25 : 1 / 200, 1, 1]);
+  const egg = DRAGON_EGGS[m.id];
+  if (egg) m.drops.push([`dragon_egg_${egg[0]}`, egg[1], 1, 1]);
+}
 
 export const MONSTERS = RAW.map(m => {
   const z = ZONE_BY_ID[m.zone], L = z.level + m.off, C = COMBAT.monster;
@@ -116,6 +139,7 @@ export const DUNGEONS = [
   D('tundra',  'hrimgars_hall', "Hrimgar's Hall",      'd_isvald',   'd4', ['ice_wolf', 'ice_wolf', 'yeti', 'frost_wisp', 'ice_troll', 'yeti', 'ice_troll']),
   D('wastes',  'the_crucible',  'The Crucible',        'd_azmar',    'd5', ['magma_imp', 'magma_imp', 'ash_hound', 'fire_elemental', 'obsidian_golem', 'ash_hound', 'fire_elemental', 'obsidian_golem']),
   D('fen',     'drowned_court', 'The Drowned Court',   'd_queen',    'd6', ['bog_hag', 'shade', 'shade', 'venom_hydra', 'nightstalker', 'bog_hag', 'venom_hydra', 'nightstalker', 'shade']),
+  D('rift',    'star_forge',    'The Star Forge',      'd_eclipse',  'd7', ['star_wisp', 'void_stalker', 'star_wisp', 'comet_drake', 'astral_titan', 'void_stalker', 'comet_drake', 'astral_titan', 'void_stalker', 'astral_titan']),
   D('peaks',   'ashen_eyrie',   'The Ashen Eyrie',     'd_kaldrath', 'd7', ['wyvern', 'drake_whelp', 'wyvern', 'stormwing', 'elder_drake', 'drake_whelp', 'stormwing', 'elder_drake', 'wyvern', 'elder_drake']),
 ];
 export const DUNGEON_BY_ID = Object.fromEntries(DUNGEONS.map(d => [d.id, d]));

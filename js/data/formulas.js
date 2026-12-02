@@ -43,6 +43,6 @@ export function xpGain(action, mods) {
   return Math.round(action.xp * mods.xp);
 }
 
-export function offlineCapMs(_state) {
-  return CONFIG.offlineCapHours * 3600_000;
+export function offlineCapMs(extraHours = 0) {
+  return (CONFIG.offlineCapHours + extraHours) * 3600_000;
 }

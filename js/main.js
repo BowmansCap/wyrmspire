@@ -12,8 +12,12 @@ import { showAwaySummary } from './ui/offline.js';
 import { showDeath } from './ui/combat.js';
 import { toast } from './ui/dom.js';
 import { gearName, rarityOf } from './ui/text.js';
+import { findPet, petForm } from './engine/pets.js';
+import { ensureDaily, questsReady } from './engine/quests.js';
 
 initGame();
+ensureDaily(game.state, Date.now());
+setInterval(() => { if (ensureDaily(game.state, Date.now())) game.onChange(); }, 60_000);
 let lastSeenState = game.state;
 game.onChange = () => {
   if (game.state !== lastSeenState) { lastSeenState = game.state; rerender(); }
@@ -21,6 +25,7 @@ game.onChange = () => {
 };
 mountApp();
 
+let readyBefore = 0;
 function announce(sum) {
   for (const [id, lv] of Object.entries(sum.levels)) toast(`${SKILL_BY_ID[id].name} level ${lv.to}!`, 'level');
   for (const id of sum.unlocks) toast(`Unlocked: ${ACTION_BY_ID[id].name}`, 'unlock');
@@ -32,11 +37,16 @@ function announce(sum) {
     if (m.boss && game.state.kills[id] === 1) toast(`${m.name} defeated! A new zone opens.`, 'level');
   }
   if (sum.dungeonClears) toast(`${DUNGEON_BY_ID[game.state.combat?.dungeon?.id]?.name || 'Dungeon'} cleared! Chest collected.`, 'level');
+  for (const uid of sum.hatched || []) { const p = findPet(game.state, uid); if (p) toast(`An egg hatched: ${petForm(p).name}!`, 'level'); }
+  for (const [uid, lv] of Object.entries(sum.petLevels || {})) { const p = findPet(game.state, +uid); if (p && (lv % 5 === 0)) toast(`${petForm(p).name} reached level ${lv}`, 'unlock'); }
+  const ready = questsReady(game.state);
+  if (ready > readyBefore) toast('Quest complete! Claim it under More › Quests.', 'level');
+  readyBefore = ready;
   if (sum.stopped) toast(sum.stopped);
   if (sum.died) showDeath(sum);
 }
 
-const happened = sum => sum.actions || sum.hits?.length || Object.keys(sum.kills).length || sum.died;
+const happened = sum => sum.background || sum.actions || sum.hits?.length || Object.keys(sum.kills).length || sum.died;
 
 // One step of the clock. Short gaps are live play; long gaps (tab asleep,
 // phone locked, app closed) go through the offline path and get a summary.

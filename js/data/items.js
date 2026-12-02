@@ -162,6 +162,8 @@ export const ITEMS = [
     buff('potion', 60, ['crit', 0.08, 'combat'])),
   I('dragonbane',      'Dragonbane Elixir', 1600, '#3cd0a0', 'Every spell lands harder.',
     buff('potion', 60, ['allDmg', 0.15, 'combat'])),
+  I('astral_elixir',   'Astral Elixir',     3200, '#b0a0ff', 'Starlight in a bottle.',
+    buff('potion', 60, ['allDmg', 0.20, 'combat'], ['crit', 0.05, 'combat'])),
 
   // ---------- Monster drops ----------
   I('essence_t1', 'Faint Essence',  5,   '#c4703c', 'Tier 1 essence from the Goblin Warrens. Enchanting binds it into gear.'),
@@ -178,6 +180,15 @@ export const ITEMS = [
   I('magma_core',   'Magma Core',   65,  '#f0503c', 'Alchemy reagent from the Emberforge Wastes.'),
   I('hag_eye',      "Hag's Eye",    100, '#b0d05a', 'Alchemy reagent from the Shadowfen.'),
   I('drake_claw',   'Drake Claw',   170, '#c44a4a', 'Alchemy reagent from the Dragon Peaks.'),
+
+  I('astral_dust',  'Astral Dust',  320, '#b0a0ff', 'Alchemy reagent from the Astral Rift.'),
+
+  // ---------- Beast Taming ----------
+  I('gleaming_egg', 'Gleaming Egg', 1500, '#f0e0a0', 'Warm and faintly bright. Something clever is inside.'),
+  ...RUNE_SCHOOLS.map(s => I(`dragon_egg_${s.key}`, `${s.name} Dragon Egg`, 20000, s.color, `A dragon egg, humming with ${s.name} magic. Taken from a boss.`)),
+  I('beast_biscuit', 'Beast Biscuit', 15,  '#c49a6a', 'A treat. Feed it to a pet for 150 pet XP.'),
+  I('hearty_treat',  'Hearty Treat',  90,  '#b0704a', 'A treat. Feed it to a pet for 1,200 pet XP.'),
+  I('royal_treat',   'Royal Treat',   500, '#f0c04a', 'A treat. Feed it to a pet for 8,000 pet XP.'),
 
   // ---------- Enchanting ----------
   I('cut_gem', 'Cut Gem', 16, '#e07ab0', 'Faceted and ready to hold an enchantment.'),

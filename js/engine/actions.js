@@ -11,6 +11,10 @@ import { getMods, masteryXp, masteryLevel, poolCap } from './mods.js';
 import { skillLevel, totalLevel, addItem, addXp, give, take, tickBuffs, newSummary } from './core.js';
 import { rollGear, addGear, inDungeon } from './gear.js';
 import { processCombat, stopCombat } from './combat.js';
+import { processBackground } from './pets.js';
+import { trackQuests } from './quests.js';
+import { special, bagSize } from './stats.js';
+import { potionSlotCount } from './talents.js';
 
 export { skillLevel, totalLevel, addItem, newSummary };
 
@@ -22,7 +26,7 @@ export function canStart(state, actionId) {
   for (const c of a.in) {
     if ((state.bank[c.item] || 0) < c.qty) return { ok: false, why: `Needs ${c.qty} ${ITEM_BY_ID[c.item].name}`, missing: c.item };
   }
-  if (a.gear && state.bag.length >= COMBAT.gearBagSize && state.autoSalvage < 0) return { ok: false, why: 'Your gear bag is full', bagFull: true };
+  if (a.gear && state.bag.length >= bagSize(state) && state.autoSalvage < 0) return { ok: false, why: 'Your gear bag is full', bagFull: true };
   return { ok: true };
 }
 
@@ -57,6 +61,7 @@ export function equipBuff(state, itemId, slotIndex) {
   const b = ITEM_BY_ID[itemId]?.buff;
   if (!b || !(state.bank[itemId] > 0) || inDungeon(state)) return false;
   const slots = state.buffs[b.slot];
+  if (slotIndex >= (b.slot === 'potion' ? potionSlotCount(state) : slots.length)) return false;
   if (slots.some((s, i) => s?.id === itemId && i !== slotIndex)) return false;   // no stacking the same buff
   unequipBuff(state, b.slot, slotIndex);
   addItem(state, itemId, -1);
@@ -114,7 +119,7 @@ function complete(state, action, mods, sum, rng) {
     for (const c of action.in) take(state, c.item, c.qty, sum);
   }
   if (action.gear) {
-    addGear(state, rollGear(state, action.gear, rng, { bump: mods.double }), sum);   // "double" becomes a rarity bump for gear
+    addGear(state, rollGear(state, action.gear, rng, { bump: mods.double + special(state, 'rarityBump'), power: special(state, 'flag_masterwork') > 0 ? 1.2 : 1 }), sum);   // "double" becomes a rarity bump for gear
   } else {
     const mult = mods.double > 0 && rng() < mods.double ? 2 : 1;
     for (const o of action.out) give(state, o.item, (o.qty + mods.bonusYield) * mult, sum);
@@ -143,17 +148,23 @@ function complete(state, action, mods, sum, rng) {
 export function processTime(state, ms, rng = Math.random, live = false) {
   const sum = newSummary();
   sum.ms = ms;
-  if (!state.active || ms <= 0) return sum;
+  if (ms <= 0) return sum;
+  processBackground(state, ms, rng, sum);       // eggs and pets on gather duty never stop
+  if (state.active) runActive(state, ms, rng, live, sum);
+  trackQuests(state, sum);
+  return sum;
+}
 
+function runActive(state, ms, rng, live, sum) {
   if (state.active.kind === 'combat') {
     if (live) sum.hits = [];
     sum.wasCombat = true;
     state.playTimeMs += processCombat(state, ms, rng, sum);
-    return sum;
+    return;
   }
 
   const action = ACTION_BY_ID[state.active.id];
-  if (!action) { state.active = null; return sum; }
+  if (!action) { state.active = null; return; }
   let left = ms;
   while (state.active) {
     const mods = getMods(state, action);
@@ -169,5 +180,4 @@ export function processTime(state, ms, rng = Math.random, live = false) {
     }
   }
   state.playTimeMs += ms - left;
-  return sum;
 }

@@ -3,6 +3,7 @@ import { game } from '../game.js';
 import { ITEMS, ITEM_BY_ID, TOOL_TYPES } from '../data/items.js';
 import { SKILL_BY_ID } from '../data/skills.js';
 import { equipBuff, unequipBuff, equipTool, unequipTool } from '../engine/actions.js';
+import { trimPotionSlots } from '../engine/talents.js';
 import { h, itemTile, tile, fmt, sheet, toast } from './dom.js';
 import { describeItem } from './text.js';
 
@@ -16,6 +17,7 @@ export const loadoutPage = {
   update() { this.draw(); },
   draw() {
     const s = game.state;
+    trimPotionSlots(s);                          // talents and perks can add potion slots
     // Rebuild only when what is equipped changes; charge counts are updated in place
     // so a redraw never swallows a tap.
     const sig = JSON.stringify([s.buffs.potion.map(b => b?.id), s.buffs.feast.map(b => b?.id), s.tools]);

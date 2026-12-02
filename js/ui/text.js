@@ -59,3 +59,25 @@ export const AFF_MARK = { weak: '▲', resist: '▼', immune: '✕' };
 export const AFF_WORD = { weak: 'weak to', resist: 'resists', immune: 'immune to' };
 export const affinityList = monster => Object.entries(monster.aff).map(([school, kind]) => ({ school: SCHOOL_BY_ID[school], kind }));
 export const fmtSecs = ms => ms == null || !isFinite(ms) ? '-' : ms >= 60000 ? `${Math.floor(ms / 60000)}m ${Math.round(ms % 60000 / 1000)}s` : `${(ms / 1000).toFixed(1)}s`;
+
+// ---------- Any { stat, value, on? } effect in plain English (pets, talents, perks) ----------
+const SPECIAL = {
+  dutySpeed: v => `Pets on gather duty work ${pct(v)} faster`,
+  dutySlots: v => `+${v} gather duty slot${v > 1 ? 's' : ''}`,
+  dutyDouble: v => `+${pct(v)} double yield for pets on gather duty`,
+  petDmg: v => `+${pct(v)} pet damage`,
+  petXp: v => `+${pct(v)} pet XP`,
+  petSpeed: v => `Your pet attacks ${pct(v)} faster`,
+  incubators: v => `+${v} incubator${v > 1 ? 's' : ''}`,
+  hatchSpeed: v => `Eggs hatch ${pct(v)} faster`,
+  potionSlots: v => `+${v} potion slot${v > 1 ? 's' : ''}`,
+  offlineHours: v => `+${v} hour${v > 1 ? 's' : ''} of offline progress`,
+  rarityBump: v => `+${pct(v)} chance for crafted gear to come out one rarity higher`,
+  talentPoints: v => `+${v} talent points`,
+  bagSpace: v => `+${v} gear bag space`,
+};
+export function effectLine(e) {
+  if (e.on) return describeEffect(e);
+  if (SPECIAL[e.stat]) return SPECIAL[e.stat](e.value);
+  return statText(e.stat, e.value);
+}

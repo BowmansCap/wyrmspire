@@ -1,12 +1,13 @@
 // Time away: clamp the gap to the offline cap and run it through the engine.
 import { processTime } from './actions.js';
 import { offlineCapMs } from '../data/formulas.js';
+import { special } from './stats.js';
 import { ACTION_BY_ID } from '../data/actions.js';
 import { MONSTER_BY_ID, DUNGEON_BY_ID, ZONE_BY_ID } from '../data/monsters.js';
 
 export function applyAway(state, awayMs, rng = Math.random) {
   if (awayMs <= 0) return null;                 // clock went backwards: no gains
-  const cap = offlineCapMs(state);
+  const cap = offlineCapMs(special(state, 'offlineHours'));
   const used = Math.min(awayMs, cap);
   let name = null;
   if (state.active?.kind === 'combat' && state.combat) {
@@ -19,6 +20,6 @@ export function applyAway(state, awayMs, rng = Math.random) {
   sum.capMs = cap;
   sum.overCapMs = Math.max(0, awayMs - cap);
   sum.actionName = name;
-  sum.idle = !name;
+  sum.idle = !name && !sum.background;
   return sum;
 }

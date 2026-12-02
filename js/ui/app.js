@@ -14,6 +14,8 @@ import { loadoutPage } from './loadout.js';
 import { combatPage, zonePage } from './combat.js';
 import { gearPage } from './gearui.js';
 import { spellsPage, bestiaryPage } from './spells.js';
+import { petsPage } from './pets.js';
+import { talentsPage, questsPage, ascensionPage } from './progress.js';
 
 const PAGES = {
   skills: skillsPage,
@@ -25,14 +27,17 @@ const PAGES = {
   spells: spellsPage,
   bestiary: bestiaryPage,
   bank: bankPage,
-  pets: lockedPage('Pets', 4, 'Hatch eggs, raise beasts and evolve them. One fights beside you while the others gather.'),
+  pets: petsPage,
+  talents: talentsPage,
+  quests: questsPage,
+  ascension: ascensionPage,
   more: morePage,
 };
 const TABS = [
   ['skills', 'Skills', '✦'], ['combat', 'Combat', '⚔'], ['bank', 'Bank', '▣'], ['pets', 'Pets', '❖'], ['more', 'More', '☰'],
 ];
 // Which bottom tab is lit for each page
-const TAB_OF = { skill: 'skills', loadout: 'skills', zone: 'combat', gear: 'combat', spells: 'combat', bestiary: 'combat' };
+const TAB_OF = { skill: 'skills', loadout: 'skills', zone: 'combat', gear: 'combat', spells: 'combat', bestiary: 'combat', talents: 'more', quests: 'more', ascension: 'more' };
 
 let current = null, currentName = '', els = {};
 

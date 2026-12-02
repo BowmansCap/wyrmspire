@@ -3,18 +3,19 @@
 import { GEAR_BY_ID, GEAR_BASES, RARITIES, CRAFT_RARITY, AFFIXES, AFFIX_BY_ID, affixScale, ENCHANT, CRAFT_LEVELS } from '../data/gear.js';
 import { COMBAT } from '../data/combat.js';
 import { addItem, hasItems, skillLevel, addXp, newSummary } from './core.js';
+import { bagSize } from './stats.js';
 
 const eligible = (base, taken) => AFFIXES.filter(a => (!a.slots || a.slots.includes(base.slot)) && !taken.includes(a.id));
 
-function rollAffix(base, taken, rng) {
+function rollAffix(base, taken, rng, power = 1) {
   const pool = eligible(base, taken);
   const a = pool[Math.floor(rng() * pool.length)];
-  const raw = (a.min + (a.max - a.min) * rng()) * affixScale(a, base.tier);
+  const raw = (a.min + (a.max - a.min) * rng()) * affixScale(a, base.tier) * power;
   return { id: a.id, value: a.flat ? Math.max(1, Math.round(raw)) : Math.round(raw * 1000) / 1000 };
 }
 
 // bump: extra chance (0..1) to come out one rarity higher. minRarity: floor for boss and dungeon loot.
-export function rollGear(state, baseId, rng, { bump = 0, minRarity = 0 } = {}) {
+export function rollGear(state, baseId, rng, { bump = 0, minRarity = 0, power = 1 } = {}) {
   const base = GEAR_BY_ID[baseId];
   let rarity;
   if (base.unique) rarity = 4;
@@ -27,7 +28,7 @@ export function rollGear(state, baseId, rng, { bump = 0, minRarity = 0 } = {}) {
     rarity = Math.min(3, Math.max(minRarity, rarity));
   }
   const affixes = [];
-  for (let i = 0; i < RARITIES[rarity].affixes; i++) affixes.push(rollAffix(base, affixes.map(a => a.id), rng));
+  for (let i = 0; i < RARITIES[rarity].affixes; i++) affixes.push(rollAffix(base, affixes.map(a => a.id), rng, power));
   return { uid: state.nextUid++, base: baseId, rarity, affixes };
 }
 
@@ -35,7 +36,7 @@ export const salvageYield = g => ENCHANT.salvage(GEAR_BY_ID[g.base].tier, g.rari
 
 // Put a new piece in the bag, or salvage it if the auto-salvage setting says so or the bag is full.
 export function addGear(state, g, sum) {
-  if (g.rarity <= state.autoSalvage || state.bag.length >= COMBAT.gearBagSize) {
+  if (g.rarity <= state.autoSalvage || state.bag.length >= bagSize(state)) {
     for (const [item, qty] of salvageYield(g)) { addItem(state, item, qty); if (sum) sum.items[item] = (sum.items[item] || 0) + qty; }
     if (sum) sum.salvaged++;
     return false;
@@ -72,7 +73,7 @@ export function unequipGear(state, slot) {
   const g = state.equip[slot];
   if (!g) return { ok: false };
   if (inDungeon(state)) return { ok: false, why: 'You cannot change gear inside a dungeon' };
-  if (state.bag.length >= COMBAT.gearBagSize) return { ok: false, why: 'Your gear bag is full' };
+  if (state.bag.length >= bagSize(state)) return { ok: false, why: 'Your gear bag is full' };
   state.equip[slot] = null;
   state.bag.push(g);
   return { ok: true };
