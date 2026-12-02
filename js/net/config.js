@@ -2,8 +2,8 @@
 // Both are safe to publish: the database rules in supabase/schema.sql are what protect the data.
 // Leave them empty and the game runs fully offline with the Online screen switched off.
 export const SUPABASE = {
-  url: '',
-  anonKey: '',
+  url: 'https://cjgcbmqgoijaprrwykgz.supabase.co',
+  anonKey: 'sb_publishable_hIPajFsHfoY0JpPxIJ50og_xb53QIED',
 };
 
 export const NET = {
