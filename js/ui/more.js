@@ -26,7 +26,7 @@ export const morePage = {
           h('button.btn', { onclick: () => this.importSave() }, 'Import')),
         h('button.btn.danger.wide', { onclick: () => confirmSheet('Delete save?', 'This wipes all progress on this device. It cannot be undone.', 'Delete everything', () => { wipeState(); replaceState(newState()); toast('Save deleted'); }, true) }, 'Delete save')),
       h('h3.group', 'About'),
-      h('div.panel', h('p.sub', 'Wyrmspire · build stage 1 of 6: core loop, two gathering skills, local saves and offline progress.')));
+      h('div.panel', h('p.sub', 'Wyrmspire · build stage 2 of 6: eight gathering and crafting skills, mastery, potions, feasts and tools.')));
     this.update();
   },
   update() {

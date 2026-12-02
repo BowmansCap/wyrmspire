@@ -5,6 +5,7 @@ import { processTime } from './engine/actions.js';
 import { applyAway } from './engine/offline.js';
 import { SKILL_BY_ID } from './data/skills.js';
 import { ACTION_BY_ID } from './data/actions.js';
+import { ITEM_BY_ID } from './data/items.js';
 import { mountApp, refresh, frame, rerender } from './ui/app.js';
 import { showAwaySummary } from './ui/offline.js';
 import { toast } from './ui/dom.js';
@@ -20,6 +21,9 @@ mountApp();
 function announce(sum) {
   for (const [id, lv] of Object.entries(sum.levels)) toast(`${SKILL_BY_ID[id].name} level ${lv.to}!`, 'level');
   for (const id of sum.unlocks) toast(`Unlocked: ${ACTION_BY_ID[id].name}`, 'unlock');
+  for (const [id, lv] of Object.entries(sum.masteryUps)) if (lv % 5 === 0 || lv === 99) toast(`${ACTION_BY_ID[id].name} mastery ${lv}`, 'unlock');
+  for (const id of sum.buffsOut || []) toast(`${ITEM_BY_ID[id].name} ran out`);
+  if (sum.stopped) toast(sum.stopped);
 }
 
 // One step of the clock. Short gaps are live play; long gaps (tab asleep,

@@ -1,8 +1,10 @@
 // Bank: item grid, tap an item for details and selling.
 import { game } from '../game.js';
 import { ITEMS, ITEM_BY_ID } from '../data/items.js';
-import { sellItem } from '../engine/actions.js';
+import { sellItem, equipBuff, equipTool } from '../engine/actions.js';
 import { h, itemTile, fmt, sheet, toast } from './dom.js';
+import { describeItem } from './text.js';
+import { navigate } from './app.js';
 
 export const bankPage = {
   title: 'Bank',
@@ -48,8 +50,21 @@ export const bankPage = {
       game.onChange();
       if (!s.bank[id]) close(); else have.textContent = fmt(s.bank[id]);
     };
+    const equip = () => {
+      if (it.tool) { equipTool(s, id); toast(`${it.name} equipped`); }
+      else {
+        const slots = s.buffs[it.buff.slot];
+        if (slots.some(b => b?.id === id)) { toast('Already in your loadout. Spares are used automatically.'); return; }
+        const free = slots.findIndex(b => !b);
+        if (free < 0) { close(); navigate('loadout'); toast('No free slot. Pick one to replace.'); return; }
+        equipBuff(s, id, free); toast(`${it.name} added to your loadout`);
+      }
+      game.onChange();
+      if (!s.bank[id]) close(); else have.textContent = fmt(s.bank[id]);
+    };
     const close = sheet(it.name, [
-      h('div.row', itemTile(id, 'xl'), h('div.grow', h('p', it.desc), h('p.sub', 'You have ', have, ` · worth ${fmt(it.value)} gold each`))),
+      h('div.row', itemTile(id, 'xl'), h('div.grow', h('p', it.desc), ...describeItem(it).map(l => h('p.up', l)), h('p.sub', 'You have ', have, ` · worth ${fmt(it.value)} gold each`))),
+      (it.tool || it.buff) && h('button.btn.primary.wide', { onclick: equip }, it.tool ? 'Equip' : 'Add to loadout'),
       h('div.row',
         h('button.btn', { onclick: () => sell(1) }, 'Sell 1'),
         h('button.btn', { onclick: () => sell(Math.ceil((s.bank[id] || 0) / 2)) }, 'Sell half'),

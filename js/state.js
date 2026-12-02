@@ -12,6 +12,13 @@ export function newState(now = Date.now()) {
     skills: Object.fromEntries(SKILLS.map(s => [s.id, { xp: 0 }])),
     bank: {},               // itemId -> qty
     active: null,           // { id, progressMs }
+    mastery: {},            // actionId -> mastery XP
+    pool: {},               // skillId -> mastery pool XP
+    tools: {},              // skillId -> equipped tool itemId
+    buffs: {                // each slot: null or { id, charges }
+      potion: Array(CONFIG.potionSlots).fill(null),
+      feast: Array(CONFIG.feastSlots).fill(null),
+    },
     stats: { actions: 0, goldEarned: 0, itemsGathered: 0 },
   };
 }
@@ -23,6 +30,13 @@ export function migrate(raw) {
   s.skills = { ...fresh.skills, ...(raw.skills || {}) };
   s.stats = { ...fresh.stats, ...(raw.stats || {}) };
   s.bank = raw.bank || {};
+  s.mastery = raw.mastery || {};
+  s.pool = raw.pool || {};
+  s.tools = raw.tools || {};
+  s.buffs = {
+    potion: fresh.buffs.potion.map((_, i) => raw.buffs?.potion?.[i] || null),
+    feast: fresh.buffs.feast.map((_, i) => raw.buffs?.feast?.[i] || null),
+  };
   s.version = CONFIG.saveVersion;
   return s;
 }

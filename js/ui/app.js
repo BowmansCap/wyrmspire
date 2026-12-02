@@ -2,8 +2,9 @@
 import { game } from '../game.js';
 import { ACTION_BY_ID } from '../data/actions.js';
 import { SKILL_BY_ID } from '../data/skills.js';
-import { actionDurationMs } from '../data/formulas.js';
+import { actionDurationMs } from '../engine/mods.js';
 import { stopAction, skillLevel } from '../engine/actions.js';
+import { loadoutPage } from './loadout.js';
 import { h, itemTile, fmt } from './dom.js';
 import { skillsPage, skillPage } from './skills.js';
 import { bankPage } from './bank.js';
@@ -12,6 +13,7 @@ import { morePage, lockedPage } from './more.js';
 const PAGES = {
   skills: skillsPage,
   skill: skillPage,
+  loadout: loadoutPage,
   combat: lockedPage('Combat', 3, 'Auto-battle through seven zones, from the Goblin Warrens to the Dragon Peaks, with five schools of magic.'),
   bank: bankPage,
   pets: lockedPage('Pets', 4, 'Hatch eggs, raise beasts and evolve them. One fights beside you while the others gather.'),
@@ -97,4 +99,4 @@ export function frame() {
 }
 
 // A full rebuild, for when the whole save was replaced.
-export const rerender = () => navigate(current?.back || currentName || 'skills');
+export const rerender = () => { abAction = undefined; navigate(current?.back || currentName || 'skills'); };

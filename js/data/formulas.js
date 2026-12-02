@@ -33,14 +33,14 @@ export function levelProgress(xp) {
   return (xp - a) / (b - a);
 }
 
-// Action time in ms. Later stages add mastery, tools, potions and talents here.
-export function actionDurationMs(action, _state) {
-  return Math.round(action.time * 1000);
+// Action time in ms, given the combined modifiers from engine/mods.js.
+export function durationMs(action, mods) {
+  return Math.max(200, Math.round(action.time * 1000 * Math.max(CONFIG.minTimeMult, mods.time)));
 }
 
-// XP for one completion. Later stages add XP bonuses here.
-export function actionXp(action, _state) {
-  return action.xp;
+// Skill XP for one completion.
+export function xpGain(action, mods) {
+  return Math.round(action.xp * mods.xp);
 }
 
 export function offlineCapMs(_state) {

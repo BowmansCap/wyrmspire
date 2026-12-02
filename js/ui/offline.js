@@ -19,6 +19,12 @@ export function showAwaySummary(sum) {
     for (const [id, qty] of Object.entries(sum.items)) {
       rows.push(h('div.gain', itemTile(id), h('span.grow', ITEM_BY_ID[id].name), h('b', `+${fmt(qty)}`)));
     }
+    for (const [id, qty] of Object.entries(sum.used)) {
+      rows.push(h('div.gain.used', itemTile(id), h('span.grow', ITEM_BY_ID[id].name), h('b', `−${fmt(qty)}`)));
+    }
+    const mups = Object.entries(sum.masteryUps);
+    if (mups.length) rows.push(h('p.up', mups.map(([id, lv]) => `${ACTION_BY_ID[id].name} mastery ${lv}`).join(', ')));
+    if (sum.buffsOut?.length) rows.push(h('p.warn', 'Ran out: ' + sum.buffsOut.map(id => ITEM_BY_ID[id].name).join(', ')));
     if (sum.unlocks.length) rows.push(h('p.up', 'Unlocked: ' + sum.unlocks.map(id => ACTION_BY_ID[id].name).join(', ')));
     if (sum.stopped) rows.push(h('p.warn', `Stopped early: ${sum.stopped}.`));
   }
