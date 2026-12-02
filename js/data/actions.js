@@ -123,8 +123,8 @@ const alchemy = [
 const RUNE_GRADES = [
   { crystal: 'mana_shard',        label: 'Shard',     base: 1,  step: [0, 2, 5, 8, 12], time: 2.5, qty: 8 },
   { crystal: 'mana_crystal',      label: 'Clear',     base: 20, step: [0, 2, 4, 6, 8],  time: 3.5, qty: 20 },
-  { crystal: 'radiant_crystal',   label: 'Radiant',   base: 50, step: [0, 2, 4, 6, 8],  time: 5.0, qty: 45, ink: 1 },
-  { crystal: 'prismatic_crystal', label: 'Prismatic', base: 80, step: [0, 2, 4, 6, 8],  time: 7.0, qty: 100, ink: 2 },
+  { crystal: 'radiant_crystal',   label: 'Radiant',   base: 50, step: [0, 2, 4, 6, 8],  time: 5.0, qty: 70, ink: 1 },
+  { crystal: 'prismatic_crystal', label: 'Prismatic', base: 80, step: [0, 2, 4, 6, 8],  time: 7.0, qty: 180, ink: 2 },
 ];
 const runecrafting = [
   ...RUNE_GRADES.flatMap(g => RUNE_SCHOOLS.map((s, i) => {
@@ -132,9 +132,9 @@ const runecrafting = [
     return A('runecrafting', `rune_${s.key}_${g.label.toLowerCase()}`, `${s.name} Rune (${g.label})`, lvl, g.time, cx(lvl, g.time),
       [[`${s.key}_rune`, g.qty]], [], [[g.crystal, 1], ...(g.ink ? [['runic_ink', g.ink]] : [])], `${g.label} runes`);
   })),
-  A('runecrafting', 'rune_binding', 'Binding Rune', 25, 5.0, cx(25, 5, 1.5), [['binding_rune', 6]], [], [['mana_crystal', 1], ['rough_gem', 1]], 'Utility runes'),
-  A('runecrafting', 'rune_chaos',   'Chaos Rune',   60, 7.0, cx(60, 7, 1.5), [['chaos_rune', 6]],   [], [['radiant_crystal', 1], ['runic_ink', 1], ['cut_gem', 1]], 'Utility runes'),
-  A('runecrafting', 'rune_wyrm',    'Wyrm Rune',    85, 9.0, cx(85, 9, 1.5), [['wyrm_rune', 6]],    [], [['prismatic_crystal', 1], ['dragonglass', 1], ['runic_ink', 2]], 'Utility runes'),
+  A('runecrafting', 'rune_binding', 'Binding Rune', 25, 5.0, cx(25, 5, 1.5), [['binding_rune', 10]], [], [['mana_crystal', 1], ['rough_gem', 1]], 'Utility runes'),
+  A('runecrafting', 'rune_chaos',   'Chaos Rune',   60, 7.0, cx(60, 7, 1.5), [['chaos_rune', 12]],   [], [['radiant_crystal', 1], ['runic_ink', 1], ['cut_gem', 1]], 'Utility runes'),
+  A('runecrafting', 'rune_wyrm',    'Wyrm Rune',    85, 9.0, cx(85, 9, 1.5), [['wyrm_rune', 12]],    [], [['prismatic_crystal', 1], ['dragonglass', 1], ['runic_ink', 2]], 'Utility runes'),
 ];
 
 // ---------- Enchanting ----------

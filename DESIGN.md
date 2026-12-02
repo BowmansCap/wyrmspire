@@ -292,21 +292,22 @@ Everyone signed in can read profiles, records, the boss and the feed. Saves and 
 
 ## 16. Pacing targets (checked by the simulator)
 
-| Milestone | Target |
-|---|---|
-| First new action unlocked | under 2 minutes |
-| First spell cast and goblin kill | under 10 minutes |
-| Zone 2 | about 1 hour |
-| Zone 3 | about 2.5 hours |
-| Zone 4 | about 5 hours |
-| Zone 5 | about 12 hours |
-| Zone 6 | about 30 hours |
-| Zone 7 | about 80 hours |
-| First level 99 | about 150–200 hours in that skill |
-| First Ascension | about 400 hours |
-| Everything at 99 | 1,500+ hours |
+| Milestone | Target | Measured (`tools/sim-full.js`, stage 4) |
+|---|---|---|
+| First new action unlocked | under 2 minutes | 54 seconds |
+| First spell cast and goblin kill | under 10 minutes | first minute (you start with 300 runes) |
+| Zone 2 | about 1 hour | 1.0 h |
+| Zone 3 | about 2.5 hours | 2.0 h |
+| Zone 4 | about 5 hours | 5.0 h |
+| Zone 5 | about 12 hours | 12 h |
+| Zone 6 | about 30 hours | 34 h |
+| Zone 7 | about 80 hours | 103 h |
+| Last zone boss | | about 300 h |
+| First level 99 | about 150–200 hours in that skill | 125–150 h for a gathering skill (`tools/sim.js`) |
+| First Ascension | about 400 hours | total level 750 is reached at roughly 300 h |
+| Everything at 99 | 1,500+ hours | about 770 h of skilling for the eight non-combat skills, plus combat and Taming |
 
-Hours are time with an action running, including offline time. `tools/sim.js` plays with a simple greedy policy (train whatever unblocks the next zone, craft the best gear available, use the right school) and prints time to each milestone, plus XP per hour by skill and level so flat spots show up.
+Hours are time with an action running, including offline time. Three scripts check this: `tools/sim.js` (skilling only, time to each level), `tools/sim-combat.js` (how every fight goes at the intended level and gear) and `tools/sim-full.js` (a whole playthrough: gear up for each zone, keep runes and food stocked, level, kill the boss). The simulated player never idles and never dies, so real players will be somewhat slower.
 
 ---
 

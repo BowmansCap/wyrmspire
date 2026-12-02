@@ -17,9 +17,9 @@ let seed = 777;
 const rng = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
 
 function wizard(zone, gearTier = zone.tier, levelBonus = 0) {
-  const s = newState(0);
+  const s = newState(0); s.ascensions = 1;
   s.skills.spellcasting.xp = xpForLevel(Math.min(99, zone.level + levelBonus));
-  for (const slot of SLOTS) s.equip[slot.id] = { uid: s.nextUid++, base: `t${gearTier}_${slot.id}`, rarity: 0, affixes: [] };
+  for (const slot of SLOTS) s.equip[slot.id] = { uid: s.nextUid++, base: `t${Math.min(7, gearTier)}_${slot.id}`, rarity: 0, affixes: [] };
   for (const it of ITEMS) if (it.id.endsWith('_rune')) s.bank[it.id] = 1e9;
   for (const zz of ZONES) { const ms = zoneMonsters(zz.id); s.kills[ms[0].id] = 50; s.kills[ms.find(m => m.boss).id] = 1; }   // everything unlocked
   const food = [...FOODS].reverse().find(f => f[3] <= zone.level + levelBonus) || FOODS[0];

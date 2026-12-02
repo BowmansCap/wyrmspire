@@ -46,7 +46,7 @@ export const COMBAT = {
     hit:  L => 4 + 0.75 * L + 0.04 * L * L,
     acc:  L => 40 + 4 * L,
     eva:  L => 30 + 3 * L,
-    xp:   L => 6 * (3.3 + 0.2 * L),
+    xp:   L => 6 * (3.3 + 0.2 * L) * (1 + L / 120),   // later zones pay a little extra
     gold: L => 2 + 0.8 * L,
     speed: 2.4,             // seconds between attacks
   },
