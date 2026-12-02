@@ -1,0 +1,9 @@
+{
+  "name": "wyrmspire",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "serve": "node tools/serve.js",
+    "test": "node tools/test-engine.js"
+  }
+}

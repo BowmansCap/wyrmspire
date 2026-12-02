@@ -1,0 +1,48 @@
+// Every formula the engine uses lives here so balance can be changed in one place.
+import { CONFIG } from './config.js';
+
+// XP needed to reach each level. XP_TABLE[1] = 0, XP_TABLE[2] = 83, XP_TABLE[99] ~ 13.03M
+export const XP_TABLE = (() => {
+  const t = [0, 0];
+  let pts = 0;
+  for (let l = 1; l < CONFIG.maxLevel; l++) {
+    pts += Math.floor(l + 300 * Math.pow(2, l / 7));
+    t[l + 1] = Math.floor(pts / 4);
+  }
+  return t;
+})();
+
+export function xpForLevel(level) {
+  return XP_TABLE[Math.min(Math.max(level, 1), CONFIG.maxLevel)];
+}
+
+export function levelForXp(xp) {
+  let lo = 1, hi = CONFIG.maxLevel;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if (XP_TABLE[mid] <= xp) lo = mid; else hi = mid - 1;
+  }
+  return lo;
+}
+
+// Progress through the current level, 0..1
+export function levelProgress(xp) {
+  const lvl = levelForXp(xp);
+  if (lvl >= CONFIG.maxLevel) return 1;
+  const a = XP_TABLE[lvl], b = XP_TABLE[lvl + 1];
+  return (xp - a) / (b - a);
+}
+
+// Action time in ms. Later stages add mastery, tools, potions and talents here.
+export function actionDurationMs(action, _state) {
+  return Math.round(action.time * 1000);
+}
+
+// XP for one completion. Later stages add XP bonuses here.
+export function actionXp(action, _state) {
+  return action.xp;
+}
+
+export function offlineCapMs(_state) {
+  return CONFIG.offlineCapHours * 3600_000;
+}

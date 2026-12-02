@@ -1,0 +1,12 @@
+{
+  "name": "Wyrmspire",
+  "short_name": "Wyrmspire",
+  "description": "An idle skilling game of wizards, beasts and dragons.",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#14101f",
+  "theme_color": "#14101f",
+  "icons": []
+}
