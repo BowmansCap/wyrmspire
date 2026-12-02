@@ -14,6 +14,11 @@ import { toast } from './ui/dom.js';
 import { gearName, rarityOf } from './ui/text.js';
 import { findPet, petForm } from './engine/pets.js';
 import { ensureDaily, questsReady } from './engine/quests.js';
+import { NET } from './net/config.js';
+import { online, initOnline, syncNow, noteSummary } from './net/online.js';
+import { showConflict } from './ui/online.js';
+
+if (location.hostname === 'localhost' && location.search.includes('fake')) await import('../tools/fake-supabase.js');
 
 initGame();
 ensureDaily(game.state, Date.now());
@@ -61,7 +66,7 @@ function step() {
     return;
   }
   const sum = processTime(game.state, dt, Math.random, true);
-  if (happened(sum)) { announce(sum); refresh(sum); }
+  if (happened(sum)) { announce(sum); noteSummary(sum, game.state); refresh(sum); }
 }
 
 // Time away since the last save.
@@ -80,7 +85,12 @@ function step() {
 
 setInterval(step, CONFIG.tickMs);
 setInterval(save, CONFIG.autosaveMs);
-document.addEventListener('visibilitychange', () => { if (document.hidden) save(); else step(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); syncNow(); } else step(); });
+
+// Online: optional, and never in the way of playing.
+online.onChange = () => { showConflict(); refresh(); };
+initOnline();
+setInterval(syncNow, NET.syncMs);
 window.addEventListener('pagehide', save);
 
 (function loop() { frame(); requestAnimationFrame(loop); })();

@@ -226,3 +226,11 @@ button.banner { width: 100%; }
 .float.pethit { font-size: 14px; top: 64px; }
 .tile.pet { border-radius: 50% 50% 12px 12px; }
 .arena .side .row { gap: 4px; align-items: flex-end; justify-content: center; }
+
+/* Stage 5: online */
+.field { width: 100%; min-height: 46px; padding: 10px 12px; border-radius: 8px; border: 2px solid var(--line, #3a3350); background: #15111f; color: inherit; font: inherit; font-size: 16px; }
+select.field { appearance: auto; }
+.row.wrap { flex-wrap: wrap; gap: 6px; }
+.code-box { font: 700 20px ui-monospace, Consolas, monospace; letter-spacing: 2px; text-align: center; padding: 12px; border-radius: 8px; background: #15111f; border: 2px dashed #5ac4c0; user-select: all; }
+.panel h3 { margin: 0 0 6px; }
+.panel .field, .panel .btn.wide { margin-top: 8px; }

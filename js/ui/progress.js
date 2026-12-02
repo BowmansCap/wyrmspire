@@ -10,6 +10,7 @@ import { questView, claimQuest, claimDaily, dailyReward, buyShop } from '../engi
 import { canAscend, shardsOnAscend, ascend, buyPerk } from '../engine/ascension.js';
 import { h, tile, fmt, toast, confirmSheet } from './dom.js';
 import { itemName } from './text.js';
+import { noteAscension } from '../net/online.js';
 
 // ---------- Talents ----------
 let branchShown = 'archmage';
@@ -124,7 +125,7 @@ export const ascensionPage = {
         h('p.sub', 'You keep: pets, mastery, the bestiary, records, quests, Guild Marks, shop upgrades and perks.'),
         h('p.sub', ok ? `Ascending now gives ${gain} shard${gain === 1 ? '' : 's'}. Every 30 total levels past ${ASCENSION.minTotalLevel} adds one more.` : `Needs total level ${ASCENSION.minTotalLevel}. You are at ${total}.`),
         h('button.btn.danger.wide', { disabled: !ok, onclick: () => confirmSheet('Ascend?', `Your levels, bank, gear, gold and talents are reset. You gain ${gain} Ascension Shards. This cannot be undone.`, 'Ascend', () => {
-          const r = ascend(s); if (!r.ok) return toast(r.why); toast(`Ascended! +${r.shards} shards`, 'level'); game.onChange(); this.build();
+          const r = ascend(s); if (!r.ok) return toast(r.why); toast(`Ascended! +${r.shards} shards`, 'level'); noteAscension(s.ascensions); game.onChange(); this.build();
         }, true) }, ok ? `Ascend for ${gain} shards` : 'Not ready yet')),
       h('h3.group', 'Perks'),
     ];

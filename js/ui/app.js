@@ -16,6 +16,7 @@ import { gearPage } from './gearui.js';
 import { spellsPage, bestiaryPage } from './spells.js';
 import { petsPage } from './pets.js';
 import { talentsPage, questsPage, ascensionPage } from './progress.js';
+import { onlinePage } from './online.js';
 
 const PAGES = {
   skills: skillsPage,
@@ -31,13 +32,14 @@ const PAGES = {
   talents: talentsPage,
   quests: questsPage,
   ascension: ascensionPage,
+  online: onlinePage,
   more: morePage,
 };
 const TABS = [
   ['skills', 'Skills', '✦'], ['combat', 'Combat', '⚔'], ['bank', 'Bank', '▣'], ['pets', 'Pets', '❖'], ['more', 'More', '☰'],
 ];
 // Which bottom tab is lit for each page
-const TAB_OF = { skill: 'skills', loadout: 'skills', zone: 'combat', gear: 'combat', spells: 'combat', bestiary: 'combat', talents: 'more', quests: 'more', ascension: 'more' };
+const TAB_OF = { skill: 'skills', loadout: 'skills', zone: 'combat', gear: 'combat', spells: 'combat', bestiary: 'combat', talents: 'more', quests: 'more', ascension: 'more', online: 'more' };
 
 let current = null, currentName = '', els = {};
 
