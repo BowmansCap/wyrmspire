@@ -1,5 +1,7 @@
 // Small DOM helpers shared by every screen.
-import { ITEM_BY_ID } from '../data/items.js';
+import { paint } from '../art/pixels.js';
+import { itemArt, gearArt, skillArt, monsterArt, petArt, wizardArt, shapeArt } from '../art/sprites.js';
+import { pixelText } from '../art/font.js';
 
 // h('div.card.big', { onclick }, child, 'text', ...)
 export function h(spec, props, ...kids) {
@@ -17,21 +19,28 @@ export function h(spec, props, ...kids) {
     else if (k in el && k !== 'list') el[k] = v;
     else el.setAttribute(k, v);
   }
-  for (const kid of kids.flat()) {
-    if (kid == null || kid === false) continue;
-    el.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
+  const flat = kids.flat().filter(k => k != null && k !== false);
+  // Headings are drawn in the pixel font when they are plain text.
+  if ((spec === 'h3.group' || spec === 'h2' || spec === 'h3') && flat.length && flat.every(k => !(k instanceof Node))) {
+    const col = /color:\s*(#[0-9a-f]{6})/i.exec(el.style.cssText || props?.style || '');
+    return pixelText(el, flat.join(''), { color: col ? col[1] : spec === 'h3.group' ? '#a79cc0' : '#f0c04a' });
   }
+  for (const kid of flat) el.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
   return el;
 }
 
-// Placeholder sprite: a coloured tile with a letter. Replaced by pixel art in the art stage.
+// A plain coloured badge with a letter or number (zone numbers, talent nodes, ranks).
 export function tile(color, glyph, size = '') {
   return h('span.tile' + (size ? '.' + size : ''), { style: `--c:${color}` }, glyph);
 }
-export function itemTile(itemId, size) {
-  const it = ITEM_BY_ID[itemId];
-  return tile(it.color, it.name[0], size);
+// A pixel-art sprite. Sizes are whole multiples of 16 so pixels stay square: 32, lg 48, xl 64.
+export function sprite(art, size = '', anim = false) {
+  return h('span.tile.spr' + (size ? '.' + size : '') + (anim ? '.anim' : ''), { style: `--spr:url(${paint(art.frames, art.main, art.second)})` });
 }
+export const itemTile = (itemId, size) => sprite(itemArt(itemId), size);
+export const skillTile = (skill, size, anim) => sprite(skillArt(skill), size, anim);
+export const wizardTile = size => sprite(wizardArt(), size, true);
+export const shapeTile = (shape, color, size) => sprite(shapeArt(shape, color, 'stone'), size);
 
 export function fmt(n) {
   n = Math.floor(n);
@@ -79,29 +88,20 @@ export function confirmSheet(title, message, yesLabel, onYes, danger = false) {
   ]);
 }
 
-// ---------- Placeholder sprites for gear, monsters and actions ----------
-import { GEAR_BY_ID, RARITIES, SLOT_BY_ID } from '../data/gear.js';
+// ---------- Sprites for gear, monsters, actions and pets ----------
+import { GEAR_BY_ID, RARITIES } from '../data/gear.js';
 
 export function gearTile(g, size = '') {
-  const base = GEAR_BY_ID[g.base], t = tile(base.color, SLOT_BY_ID[base.slot].glyph, size);
+  const t = sprite(gearArt(g.base), size);
   t.classList.add('gear');
   t.style.setProperty('--r', RARITIES[g.rarity].color);
   return t;
 }
-export const baseTile = (baseId, size = '') => tile(GEAR_BY_ID[baseId].color, SLOT_BY_ID[GEAR_BY_ID[baseId].slot].glyph, size);
+export const baseTile = (baseId, size = '') => sprite(gearArt(baseId), size);
 export function monsterTile(m, size = '') {
-  const t = tile(m.color, m.name.replace(/^The /, '')[0], size);
-  t.classList.add('monster');
+  const t = sprite(monsterArt(m), size, true);
   if (m.boss || m.dboss) t.classList.add('boss');
   return t;
 }
 export const actionTile = (a, size = '') => a.gear ? baseTile(a.gear, size) : itemTile(a.out[0].item, size);
-
-// ---------- Placeholder sprite for pets ----------
-import { FAMILIES } from '../data/pets.js';
-export function petTile(pet, size = '') {
-  const t = tile(pet.element ? ({ fire: '#e0603c', frost: '#9ad8f0', arcane: '#6ac4e0', nature: '#6fae4a', shadow: '#9a6ad0' })[pet.element] : FAMILIES[pet.family].color,
-    FAMILIES[pet.family].name[0], size);
-  t.classList.add('pet');
-  return t;
-}
+export const petTile = (pet, size = '') => sprite(petArt(pet), size, true);

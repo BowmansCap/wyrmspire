@@ -9,7 +9,7 @@ import { CONFIG } from '../data/config.js';
 import { skillLevel, totalLevel, startAction, stopAction, poolSpendCost, spendPool } from '../engine/actions.js';
 import { actionDurationMs, getMods, masteryLevel, masteryXp, poolCap, poolPct } from '../engine/mods.js';
 import { xpGain } from '../data/formulas.js';
-import { h, tile, itemTile, actionTile, fmt, toast, sheet } from './dom.js';
+import { h, tile, itemTile, actionTile, skillTile, shapeTile, fmt, toast, sheet } from './dom.js';
 import { chanceText } from './text.js';
 import { navigate } from './app.js';
 
@@ -23,7 +23,7 @@ export const skillsPage = {
       h('div.right', h('div.label', 'of'), h('div.big.dim', SKILLS.length * CONFIG.maxLevel))));
     this.loadout = h('div.sub');
     root.append(h('button.card', { onclick: () => navigate('loadout') },
-      tile('#f0c04a', '⚗', 'lg'), h('div.grow', h('div.name', 'Loadout', h('span.lvl', 'Open ›')), this.loadout)));
+      shapeTile('flask', '#e0b040', 'lg'), h('div.grow', h('div.name', 'Loadout', h('span.lvl', 'Open ›')), this.loadout)));
     let group = '';
     for (const sk of SKILLS) {
       if (sk.group !== group) { group = sk.group; root.append(h('h3.group', group)); }
@@ -32,7 +32,7 @@ export const skillsPage = {
       const bar = h('div.bar.thin', h('i', { style: `width:${live ? levelProgress(s.skills[sk.id].xp) * 100 : 0}%;background:${sk.color}` }));
       const card = h('button.card.skill' + (live ? '' : '.locked'), {
         onclick: () => live ? (sk.id === 'spellcasting' ? navigate('combat') : sk.id === 'taming' ? navigate('pets') : navigate('skill', { id: sk.id })) : toast(`${sk.name} arrives in build stage ${sk.stage}.`),
-      }, tile(sk.color, sk.glyph, 'lg'),
+      }, skillTile(sk, 'lg'),
         h('div.grow', h('div.name', sk.name, lvl), h('div.sub', live ? sk.blurb : `Coming in stage ${sk.stage}`), bar));
       this.refs[sk.id] = { lvl, bar: bar.firstChild, card };
       root.append(card);
@@ -81,7 +81,7 @@ export const skillPage = {
       pool: h('span'), poolBar: h('i'),
     };
     root.append(h('div.banner.col',
-      h('div.row.between', h('div.row', tile(sk.color, sk.glyph, 'lg'), h('div', h('div.label', sk.group), this.head.lvl)), this.head.xp),
+      h('div.row.between', h('div.row', skillTile(sk, 'lg', true), h('div', h('div.label', sk.group), this.head.lvl)), this.head.xp),
       h('div.bar', this.head.bar),
       h('button.pool', { onclick: () => this.openPool() },
         h('div.row.between', h('span.label', 'Mastery pool'), this.head.pool),

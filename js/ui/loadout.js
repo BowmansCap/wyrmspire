@@ -4,7 +4,7 @@ import { ITEMS, ITEM_BY_ID, TOOL_TYPES } from '../data/items.js';
 import { SKILL_BY_ID } from '../data/skills.js';
 import { equipBuff, unequipBuff, equipTool, unequipTool } from '../engine/actions.js';
 import { trimPotionSlots } from '../engine/talents.js';
-import { h, itemTile, tile, fmt, sheet, toast } from './dom.js';
+import { h, itemTile, skillTile, tile, fmt, sheet, toast } from './dom.js';
 import { describeItem } from './text.js';
 
 export const loadoutPage = {
@@ -45,7 +45,7 @@ export const loadoutPage = {
     for (const t of TOOL_TYPES) {
       const id = s.tools[t.skill], it = id && ITEM_BY_ID[id], sk = SKILL_BY_ID[t.skill];
       kids.push(h('button.card', { onclick: () => this.pickTool(t) },
-        it ? itemTile(id, 'lg') : tile(sk.color, sk.glyph, 'lg'),
+        it ? itemTile(id, 'lg') : skillTile(sk, 'lg'),
         h('div.grow',
           h('div.name', it ? it.name : `No ${t.name.toLowerCase()}`, h('span.lvl', it ? 'Change ›' : 'Choose ›')),
           h('div.sub', it ? describeItem(it)[0] : `Enchanting crafts tools for ${sk.name}`))));

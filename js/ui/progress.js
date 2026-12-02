@@ -8,7 +8,7 @@ import { totalLevel } from '../engine/actions.js';
 import { talentPoints, talentsFree, talentsSpent, talentRank, canLearn, learn, branchSpent, respec, respecCost } from '../engine/talents.js';
 import { questView, claimQuest, claimDaily, dailyReward, buyShop } from '../engine/quests.js';
 import { canAscend, shardsOnAscend, ascend, buyPerk } from '../engine/ascension.js';
-import { h, tile, fmt, toast, confirmSheet } from './dom.js';
+import { h, tile, shapeTile, fmt, toast, confirmSheet } from './dom.js';
 import { itemName } from './text.js';
 import { noteAscension } from '../net/online.js';
 
@@ -77,7 +77,7 @@ export const questsPage = {
       const ready = !t.claimed && t.have >= t.n;
       kids.push(h('button.card' + (t.claimed ? '.locked' : ready ? '.active' : ''), { onclick: () => {
         if (!ready) return; claimDaily(s, i); toast(`+${fmt(dr.gold)} gold, +${dr.marks} Guild Marks`, 'level'); game.onChange(); this.build();
-      } }, tile('#f0c04a', '☀', 'lg'), h('div.grow',
+      } }, shapeTile('coin', '#e0b040', 'lg'), h('div.grow',
         h('div.name', taskText(t), h('span.pill' + (t.claimed ? '.lock' : ready ? '.go' : ''), t.claimed ? 'Done' : ready ? 'Claim' : `${fmt(t.have)}/${fmt(t.n)}`)),
         h('div.sub', `Reward: ${fmt(dr.gold)} gold, ${dr.marks} Guild Marks`),
         h('div.bar.thin', h('i', { style: `width:${Math.min(1, t.have / t.n) * 100}%;background:#f0c04a` })))));

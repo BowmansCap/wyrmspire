@@ -1,4 +1,5 @@
 // App shell: header, page router, sticky active-action bar and bottom nav.
+import { pixelText } from '../art/font.js';
 import { game } from '../game.js';
 import { ACTION_BY_ID } from '../data/actions.js';
 import { SKILL_BY_ID } from '../data/skills.js';
@@ -82,7 +83,7 @@ export function navigate(name, params = {}) {
   els.page.replaceChildren();
   els.page.scrollTop = 0;
   current.render(els.page, params);
-  els.title.textContent = current.title;
+  pixelText(els.title, current.title, { color: '#f0c04a' });
   els.back.hidden = !current.back;
   const tab = TAB_OF[name] || name;
   for (const b of els.nav.children) b.classList.toggle('on', b.dataset.tab === tab);
@@ -102,7 +103,9 @@ function updateShell() {
   const key = fighting ? 'm:' + (m?.id || '') : a?.id || '';
   if (key !== abKey) {
     abKey = key;
-    els.ab.icon.replaceChildren(m ? monsterTile(m) : a ? actionTile(a) : '');
+    const icon = m ? monsterTile(m) : a ? actionTile(a) : '';
+    if (icon) icon.classList.add('anim');
+    els.ab.icon.replaceChildren(icon);
     els.ab.prog.style.width = '0%';
   }
   if (fighting) {

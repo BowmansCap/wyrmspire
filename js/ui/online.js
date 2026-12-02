@@ -7,7 +7,7 @@ import { GEAR_BY_ID, RARITIES, SLOTS } from '../data/gear.js';
 import { online, explain, goOnline, recover, recoveryCode, newRecoveryCode, syncNow, loadBoard, loadProfile, loadTrades, tradesLeftToday,
   sendTrade, respondTrade, reclaimTrade, guildState, guildAttack, claimGuildRewards, loadFeed, localSummary, useCloud, keepLocal } from '../net/online.js';
 import { petForm } from '../engine/stats.js';
-import { h, tile, itemTile, petTile, fmt, fmtTime, toast, sheet } from './dom.js';
+import { h, tile, itemTile, shapeTile, petTile, fmt, fmtTime, toast, sheet } from './dom.js';
 import { fmtSecs } from './text.js';
 
 const TABS = [['account', 'Account'], ['ranks', 'Ranks'], ['trade', 'Trade'], ['guild', 'Guild boss'], ['feed', 'Feed']];
@@ -15,7 +15,7 @@ const GUILD_NAMES = { fire_wyrm: 'Pyraxis, the Fire Wyrm', frost_wyrm: 'Glacivar
 const GUILD_COLORS = { fire: '#e0603c', frost: '#9ad8f0', arcane: '#6ac4e0', nature: '#6fae4a', shadow: '#9a6ad0' };
 const ago = t => { const m = Math.max(0, Date.now() - new Date(t).getTime()); return m < 60000 ? 'just now' : `${fmtTime(m)} ago`; };
 const itemLabel = (item, qty) => item === 'gold' ? `${fmt(qty)} gold` : `${fmt(qty)} ${ITEM_BY_ID[item]?.name || item}`;
-const tradeTile = item => item === 'gold' || !ITEM_BY_ID[item] ? tile('#f0c04a', 'G', 'lg') : itemTile(item, 'lg');
+const tradeTile = item => item === 'gold' || !ITEM_BY_ID[item] ? itemTile('gold', 'lg') : itemTile(item, 'lg');
 
 let tab = 'account', board = 'total';
 
@@ -149,7 +149,7 @@ export const onlinePage = {
     const act = fn => async e => { e.currentTarget.disabled = true; try { await fn(); } catch (err) { toast(explain(err)); } this.draw(); };
     return [
       h('div.panel',
-        h('div.row', tile(GUILD_COLORS[element] || '#c44a4a', 'W', 'xl'), h('div.grow', h('div.label', 'This week'), h('div.name', GUILD_NAMES[g.boss] || g.boss),
+        h('div.row', shapeTile('dragon', GUILD_COLORS[element] || '#c44a4a', 'xl'), h('div.grow', h('div.label', 'This week'), h('div.name', GUILD_NAMES[g.boss] || g.boss),
           h('div.bar.hp.enemy', h('i', { style: `width:${Math.max(0, g.hp / g.max_hp) * 100}%` })),
           h('div.sub', g.killed ? 'Defeated! A new wyrm arrives next week.' : `${fmt(g.hp)} / ${fmt(g.max_hp)} HP`))),
         h('p.sub', 'Everyone shares one boss. You get 3 attacks a day; the server works out the damage from your combat rating. If the group kills it, everyone who helped gets Guild Marks and a chance at a dragon egg, weighted by damage.'),

@@ -9,7 +9,7 @@ import { levelProgress, xpForLevel } from '../data/formulas.js';
 import { stopAction, setFood, skillLevel } from '../engine/actions.js';
 import { startCombat, startDungeon, zoneUnlocked, bossUnlocked, dungeonUnlocked, zoneKills, bestiaryRank, canFight } from '../engine/combat.js';
 import { getCombatStats, activePet, petForm } from '../engine/stats.js';
-import { h, tile, itemTile, monsterTile, petTile, fmt, toast, sheet, confirmSheet } from './dom.js';
+import { h, tile, itemTile, monsterTile, petTile, wizardTile, fmt, toast, sheet, confirmSheet } from './dom.js';
 import { AFF_MARK, AFF_WORD, affinityList, fmtSecs, gearName, rarityOf } from './text.js';
 import { navigate } from './app.js';
 
@@ -51,7 +51,7 @@ function fightPanel() {
       else leave();
     } }, 'Flee')),
     h('div.arena',
-      h('div.side', h('div.row', tile('#9a7af0', '☻', 'xl'), r.pet), h('div.sub', 'You')),
+      h('div.side', h('div.row', wizardTile('xl'), r.pet), h('div.sub', 'You')),
       r.floats,
       h('div.side', r.mTile, r.mName)),
     h('div.bars',
@@ -232,7 +232,7 @@ export const zonePage = {
     const d = zoneDungeon(this.id), dOpen = dungeonUnlocked(s, d.id), inIt = s.combat?.dungeon?.id === d.id;
     root.append(h('h3.group', 'Dungeon'),
       h('button.card' + (dOpen ? '' : '.locked') + (inIt ? '.active' : ''), { onclick: () => this.enter(d) },
-        tile(z.color, '☗', 'lg'),
+        monsterTile(d.boss ? MONSTER_BY_ID[d.boss] : { id: 'x', color: z.color }, 'lg'),
         h('div.grow',
           h('div.name', d.name, h('span.pill' + (dOpen ? inIt ? '.stop' : '.go' : '.lock'), dOpen ? inIt ? 'Inside' : 'Enter' : 'Locked')),
           h('div.sub', dOpen ? `${d.waves.length} waves, then ${MONSTER_BY_ID[d.boss].name}` : 'Defeat this zone\'s boss to unlock'),

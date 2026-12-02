@@ -98,7 +98,7 @@ h3.group { font-size: 13px; color: var(--dim); text-transform: uppercase; margin
   box-shadow: inset -4px -4px 0 rgba(0,0,0,.28), inset 4px 4px 0 rgba(255,255,255,.18);
   image-rendering: pixelated;
 }
-.tile.lg { width: 44px; height: 44px; font-size: 20px; }
+.tile.lg { width: 48px; height: 48px; font-size: 20px; }
 .tile.xl { width: 64px; height: 64px; font-size: 28px; }
 
 /* Bank grid */
@@ -234,3 +234,23 @@ select.field { appearance: auto; }
 .code-box { font: 700 20px ui-monospace, Consolas, monospace; letter-spacing: 2px; text-align: center; padding: 12px; border-radius: 8px; background: #15111f; border: 2px dashed #5ac4c0; user-select: all; }
 .panel h3 { margin: 0 0 6px; }
 .panel .field, .panel .btn.wide { margin-top: 8px; }
+
+/* ---------- Stage 6: pixel art ---------- */
+/* Sprites are 16x16, two frames side by side, scaled by whole numbers so every pixel stays square. */
+.tile.spr { background: var(--spr) 0 0 / 200% 100% no-repeat; box-shadow: none; border-radius: 0; image-rendering: pixelated; image-rendering: crisp-edges; image-rendering: pixelated; }
+.tile.spr.anim { animation: idle 1s step-end infinite; }
+@keyframes idle { 50% { background-position: 100% 0; } }
+.tile.spr.gear { background-color: #1a1428; box-shadow: 0 0 0 2px var(--r); margin: 2px; }
+.tile.spr.boss { filter: drop-shadow(0 0 3px var(--gold)); }
+.tile.spr.flash { animation: flash .18s; }
+.tile.spr.anim.flash { animation: flash .18s, idle 1s step-end infinite; }
+.tile.spr.boss.flash { animation: flashboss .18s, idle 1s step-end infinite; }
+@keyframes flashboss { 0% { filter: brightness(3) saturate(0); transform: translateX(2px); } 100% { filter: drop-shadow(0 0 3px var(--gold)); transform: none; } }
+.card.locked .tile.spr { filter: grayscale(.7); }
+.arena { min-height: 104px; background: linear-gradient(#1a1428 0 68%, #251e38 68% 72%, #1c172b 72%); }
+/* Pixel-font headings: one small canvas per word, so they wrap like text. */
+.pxt { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.pxw { image-rendering: pixelated; flex: none; }
+#top h1.pxt { flex-wrap: nowrap; }
+.sheet-head h2.pxt { flex: 1; min-width: 0; }
+@media (prefers-reduced-motion: reduce) { .tile.spr.anim { animation: none; } }

@@ -3,7 +3,7 @@ import { SKILL_BY_ID } from '../data/skills.js';
 import { ITEM_BY_ID } from '../data/items.js';
 import { ACTION_BY_ID } from '../data/actions.js';
 import { MONSTER_BY_ID } from '../data/monsters.js';
-import { h, tile, itemTile, monsterTile, gearTile, fmt, fmtTime, sheet } from './dom.js';
+import { h, tile, itemTile, skillTile, monsterTile, gearTile, fmt, fmtTime, sheet } from './dom.js';
 import { gearName, rarityOf } from './text.js';
 
 export function showAwaySummary(sum) {
@@ -23,7 +23,7 @@ export function showAwaySummary(sum) {
     }
     for (const [id, xp] of Object.entries(sum.xp)) {
       const sk = SKILL_BY_ID[id], lv = sum.levels[id];
-      rows.push(h('div.gain', tile(sk.color, sk.glyph), h('span.grow', sk.name, lv ? h('span.up', ` Lv ${lv.from} → ${lv.to}`) : ''), h('b', `+${fmt(xp)} XP`)));
+      rows.push(h('div.gain', skillTile(sk), h('span.grow', sk.name, lv ? h('span.up', ` Lv ${lv.from} → ${lv.to}`) : ''), h('b', `+${fmt(xp)} XP`)));
     }
     if (sum.gold) rows.push(h('div.gain', h('span.coin.big-coin'), h('span.grow', 'Gold'), h('b', `+${fmt(sum.gold)}`)));
     for (const g of sum.gear.slice(0, 12)) {
