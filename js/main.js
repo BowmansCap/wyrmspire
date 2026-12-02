@@ -97,3 +97,14 @@ window.addEventListener('pagehide', save);
 
 // Handy for testing from the console.
 window.wyrmspire = game;
+
+// Offline cache: a small service worker keeps the game's own files so it opens with no signal.
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(async () => {
+    // Store everything this visit loaded, so the very first visit is enough to play offline.
+    const urls = [location.pathname, ...performance.getEntriesByType('resource').map(e => e.name)]
+      .filter(u => new URL(u, location.href).origin === location.origin && !u.includes('/tools/'));
+    const cache = await caches.open('wyrmspire-v1');
+    await Promise.all([...new Set(urls)].map(u => cache.add(u).catch(() => {})));
+  }).catch(() => {});
+}

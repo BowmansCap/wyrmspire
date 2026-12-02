@@ -90,13 +90,18 @@ export class Px {
   text() { return this.g.map(r => r.join('')).join('\n'); }
 }
 
+// The colour of every key for a sprite with these two ramps
+export function colours(main, second = 'stone') {
+  const A = rampFor(main), D = rampFor(second);
+  return { ...FIXED, a: A[1], b: A[0], c: A[2], d: D[1], e: D[0], f: D[2] };
+}
+
 // Paint frames side by side and return a data URL. Colours: main ramp for a/b/c, second ramp for d/e/f.
 const cache = new Map();
 export function paint(frames, main, second = 'stone') {
   const key = frames.map(f => f.text()).join('|') + main + second;
   if (cache.has(key)) return cache.get(key);
-  const A = rampFor(main), D = rampFor(second);
-  const colours = { ...FIXED, a: A[1], b: A[0], c: A[2], d: D[1], e: D[0], f: D[2] };
+  const key2 = colours(main, second);
   const cv = document.createElement('canvas');
   cv.width = SIZE * frames.length; cv.height = SIZE;
   const ctx = cv.getContext('2d');
@@ -104,7 +109,7 @@ export function paint(frames, main, second = 'stone') {
     for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) {
       const c = f.g[y][x];
       if (c === '.') continue;
-      ctx.fillStyle = colours[c] || '#ff00ff';
+      ctx.fillStyle = key2[c] || '#ff00ff';
       ctx.fillRect(n * SIZE + x, y, 1, 1);
     }
   });

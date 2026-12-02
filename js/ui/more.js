@@ -37,7 +37,7 @@ export const morePage = {
           h('button.btn', { onclick: () => this.importSave() }, 'Import')),
         h('button.btn.danger.wide', { onclick: () => confirmSheet('Delete save?', 'This wipes all progress on this device. It cannot be undone.', 'Delete everything', () => { wipeState(); replaceState(newState()); toast('Save deleted'); }, true) }, 'Delete save')),
       h('h3.group', 'About'),
-      h('div.panel', h('p.sub', 'Wyrmspire · build stage 5 of 6: online play joins pets, talents, quests and Ascension.')));
+      h('div.panel', h('p.sub', 'Wyrmspire · version 1.0. Every sprite is drawn in code. Works offline once it has loaded.')));
     this.update();
   },
   update() {
