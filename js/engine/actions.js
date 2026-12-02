@@ -1,15 +1,18 @@
 // The action engine: start, stop and advance time. Pure game logic, no DOM,
 // so the simulator and the offline calculator run the same code as live play.
-import { ACTION_BY_ID, ACTIONS } from '../data/actions.js';
+import { ACTION_BY_ID } from '../data/actions.js';
 import { ITEM_BY_ID } from '../data/items.js';
 import { SKILL_BY_ID, isSkillLive } from '../data/skills.js';
 import { MASTERY } from '../data/mastery.js';
-import { levelForXp, xpForLevel, durationMs, xpGain } from '../data/formulas.js';
+import { COMBAT } from '../data/combat.js';
+import { xpForLevel, durationMs, xpGain } from '../data/formulas.js';
 import { CONFIG } from '../data/config.js';
-import { getMods, buffApplies, masteryXp, masteryLevel, poolCap } from './mods.js';
+import { getMods, masteryXp, masteryLevel, poolCap } from './mods.js';
+import { skillLevel, totalLevel, addItem, addXp, give, take, tickBuffs, newSummary } from './core.js';
+import { rollGear, addGear, inDungeon } from './gear.js';
+import { processCombat, stopCombat } from './combat.js';
 
-export const skillLevel = (state, skillId) => levelForXp(state.skills[skillId].xp);
-export const totalLevel = state => Object.keys(state.skills).reduce((n, id) => n + skillLevel(state, id), 0);
+export { skillLevel, totalLevel, addItem, newSummary };
 
 export function canStart(state, actionId) {
   const a = ACTION_BY_ID[actionId];
@@ -19,23 +22,22 @@ export function canStart(state, actionId) {
   for (const c of a.in) {
     if ((state.bank[c.item] || 0) < c.qty) return { ok: false, why: `Needs ${c.qty} ${ITEM_BY_ID[c.item].name}`, missing: c.item };
   }
+  if (a.gear && state.bag.length >= COMBAT.gearBagSize && state.autoSalvage < 0) return { ok: false, why: 'Your gear bag is full', bagFull: true };
   return { ok: true };
 }
 
 export function startAction(state, actionId) {
   const chk = canStart(state, actionId);
   if (!chk.ok) return chk;
+  stopCombat(state);
   state.active = { id: actionId, progressMs: 0 };
   return chk;
 }
 
+// Stops whatever is running, a skill action or a fight. Leaving a dungeon forfeits its chest.
 export function stopAction(state) {
+  stopCombat(state);
   state.active = null;
-}
-
-export function addItem(state, itemId, qty) {
-  state.bank[itemId] = (state.bank[itemId] || 0) + qty;
-  if (state.bank[itemId] <= 0) delete state.bank[itemId];
 }
 
 export function sellItem(state, itemId, qty) {
@@ -46,13 +48,14 @@ export function sellItem(state, itemId, qty) {
   addItem(state, itemId, -qty);
   state.gold += gold;
   state.stats.goldEarned += gold;
+  if (state.foodId === itemId && !state.bank[itemId]) { /* keep the slot: it refills when more is cooked */ }
   return gold;
 }
 
-// ---------- Loadout: potions, feasts, tools ----------
+// ---------- Loadout: potions, feasts, tools, food ----------
 export function equipBuff(state, itemId, slotIndex) {
   const b = ITEM_BY_ID[itemId]?.buff;
-  if (!b || !(state.bank[itemId] > 0)) return false;
+  if (!b || !(state.bank[itemId] > 0) || inDungeon(state)) return false;
   const slots = state.buffs[b.slot];
   if (slots.some((s, i) => s?.id === itemId && i !== slotIndex)) return false;   // no stacking the same buff
   unequipBuff(state, b.slot, slotIndex);
@@ -64,7 +67,7 @@ export function equipBuff(state, itemId, slotIndex) {
 // An untouched potion goes back to the bank; a part-used one is poured away.
 export function unequipBuff(state, slot, slotIndex) {
   const cur = state.buffs[slot][slotIndex];
-  if (!cur) return;
+  if (!cur || inDungeon(state)) return;
   if (cur.charges >= ITEM_BY_ID[cur.id].buff.charges) addItem(state, cur.id, 1);
   state.buffs[slot][slotIndex] = null;
 }
@@ -84,6 +87,12 @@ export function unequipTool(state, skillId) {
   delete state.tools[skillId];
 }
 
+export function setFood(state, itemId) {
+  if (inDungeon(state)) return false;
+  state.foodId = itemId && ITEM_BY_ID[itemId]?.heal ? itemId : null;
+  return true;
+}
+
 // ---------- Mastery ----------
 export function poolSpendCost(state, actionId) {
   const lvl = masteryLevel(state, actionId);
@@ -100,59 +109,16 @@ export function spendPool(state, actionId) {
 }
 
 // ---------- Advancing time ----------
-export function newSummary() {
-  return { ms: 0, actions: 0, xp: {}, items: {}, used: {}, levels: {}, unlocks: [], masteryUps: {}, stopped: null };
-}
-
-function addXp(state, skillId, amount, sum) {
-  const sk = state.skills[skillId];
-  const before = levelForXp(sk.xp);
-  sk.xp += amount;
-  const after = levelForXp(sk.xp);
-  sum.xp[skillId] = (sum.xp[skillId] || 0) + amount;
-  if (after > before) {
-    sum.levels[skillId] = { from: sum.levels[skillId]?.from ?? before, to: after };
-    for (const a of ACTIONS) {
-      if (a.skill === skillId && a.level > before && a.level <= after) sum.unlocks.push(a.id);
-    }
-  }
-}
-
-function give(state, itemId, qty, sum) {
-  addItem(state, itemId, qty);
-  sum.items[itemId] = (sum.items[itemId] || 0) + qty;
-  state.stats.itemsGathered += qty;
-}
-
-function take(state, itemId, qty, sum) {
-  addItem(state, itemId, -qty);
-  sum.used[itemId] = (sum.used[itemId] || 0) + qty;
-}
-
-function tickBuffs(state, skill, sum) {
-  for (const slots of [state.buffs.potion, state.buffs.feast]) {
-    for (let i = 0; i < slots.length; i++) {
-      const b = slots[i];
-      if (!b || !buffApplies(b.id, skill)) continue;
-      if (--b.charges > 0) continue;
-      if (state.bank[b.id] > 0) {                  // drink the next one automatically
-        take(state, b.id, 1, sum);
-        b.charges = ITEM_BY_ID[b.id].buff.charges;
-      } else {
-        slots[i] = null;
-        (sum.buffsOut ||= []).push(b.id);
-      }
-    }
-  }
-}
-
 function complete(state, action, mods, sum, rng) {
-  const skill = SKILL_BY_ID[action.skill];
   if (action.in.length && !(mods.preserve > 0 && rng() < mods.preserve)) {
     for (const c of action.in) take(state, c.item, c.qty, sum);
   }
-  const mult = mods.double > 0 && rng() < mods.double ? 2 : 1;
-  for (const o of action.out) give(state, o.item, (o.qty + mods.bonusYield) * mult, sum);
+  if (action.gear) {
+    addGear(state, rollGear(state, action.gear, rng, { bump: mods.double }), sum);   // "double" becomes a rarity bump for gear
+  } else {
+    const mult = mods.double > 0 && rng() < mods.double ? 2 : 1;
+    for (const o of action.out) give(state, o.item, (o.qty + mods.bonusYield) * mult, sum);
+  }
   for (const r of action.rare) {
     const chance = r.chance < 0.05 ? r.chance * mods.rare : r.chance;
     if (rng() < chance) give(state, r.item, 1, sum);
@@ -167,20 +133,27 @@ function complete(state, action, mods, sum, rng) {
   if (after > before) sum.masteryUps[action.id] = after;
   state.pool[action.skill] = Math.min(poolCap(action.skill), (state.pool[action.skill] || 0) + mxp * MASTERY.poolShare);
 
-  tickBuffs(state, skill, sum);
+  tickBuffs(state, action.skill, sum);
   state.stats.actions++;
   sum.actions++;
 }
 
 // Advance the game by `ms`. Used for the live tick (100 ms) and for time away
-// (hours), so both always give the same result.
-export function processTime(state, ms, rng = Math.random) {
+// (hours), so both always give the same result. `live` collects hit events for the fight screen.
+export function processTime(state, ms, rng = Math.random, live = false) {
   const sum = newSummary();
   sum.ms = ms;
   if (!state.active || ms <= 0) return sum;
+
+  if (state.active.kind === 'combat') {
+    if (live) sum.hits = [];
+    sum.wasCombat = true;
+    state.playTimeMs += processCombat(state, ms, rng, sum);
+    return sum;
+  }
+
   const action = ACTION_BY_ID[state.active.id];
   if (!action) { state.active = null; return sum; }
-
   let left = ms;
   while (state.active) {
     const mods = getMods(state, action);
@@ -190,8 +163,8 @@ export function processTime(state, ms, rng = Math.random) {
     complete(state, action, mods, sum, rng);
     state.active.progressMs = 0;
     const chk = canStart(state, action.id);
-    if (!chk.ok) {                                 // ran out of inputs
-      sum.stopped = `Ran out of ${ITEM_BY_ID[chk.missing]?.name || 'materials'}`;
+    if (!chk.ok) {                                 // ran out of inputs, or the gear bag filled up
+      sum.stopped = chk.bagFull ? chk.why : `Ran out of ${ITEM_BY_ID[chk.missing]?.name || 'materials'}`;
       state.active = null;
     }
   }

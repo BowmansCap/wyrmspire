@@ -78,3 +78,21 @@ export function confirmSheet(title, message, yesLabel, onYes, danger = false) {
       h('button.btn' + (danger ? '.danger' : '.primary'), { onclick: () => { close(); onYes(); } }, yesLabel)),
   ]);
 }
+
+// ---------- Placeholder sprites for gear, monsters and actions ----------
+import { GEAR_BY_ID, RARITIES, SLOT_BY_ID } from '../data/gear.js';
+
+export function gearTile(g, size = '') {
+  const base = GEAR_BY_ID[g.base], t = tile(base.color, SLOT_BY_ID[base.slot].glyph, size);
+  t.classList.add('gear');
+  t.style.setProperty('--r', RARITIES[g.rarity].color);
+  return t;
+}
+export const baseTile = (baseId, size = '') => tile(GEAR_BY_ID[baseId].color, SLOT_BY_ID[GEAR_BY_ID[baseId].slot].glyph, size);
+export function monsterTile(m, size = '') {
+  const t = tile(m.color, m.name.replace(/^The /, '')[0], size);
+  t.classList.add('monster');
+  if (m.boss || m.dboss) t.classList.add('boss');
+  return t;
+}
+export const actionTile = (a, size = '') => a.gear ? baseTile(a.gear, size) : itemTile(a.out[0].item, size);

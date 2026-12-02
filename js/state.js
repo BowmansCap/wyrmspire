@@ -3,7 +3,7 @@ import { CONFIG } from './data/config.js';
 import { SKILLS } from './data/skills.js';
 
 export function newState(now = Date.now()) {
-  return {
+  const s0 = {
     version: CONFIG.saveVersion,
     createdAt: now,
     savedAt: now,
@@ -19,8 +19,25 @@ export function newState(now = Date.now()) {
       potion: Array(CONFIG.potionSlots).fill(null),
       feast: Array(CONFIG.feastSlots).fill(null),
     },
-    stats: { actions: 0, goldEarned: 0, itemsGathered: 0 },
+    stats: { actions: 0, goldEarned: 0, itemsGathered: 0, kills: 0, deaths: 0 },
+
+    // Combat
+    hp: 0,
+    combat: null,           // the fight in progress (see engine/combat.js)
+    equip: {},              // slot -> gear instance
+    bag: [],                // unequipped gear instances
+    nextUid: 1,
+    rotation: ['arcane_1', null, null],
+    foodId: null,           // healing food eaten automatically
+    autoEat: 0.4,           // eat when HP falls below this share
+    autoSalvage: -1,        // -1 off, else salvage new gear at or below this rarity index
+    kills: {},              // monsterId -> kills
+    records: {},            // boss or dungeon id -> best time in ms
+    dungeonClears: {},
+    lastDeath: null,
   };
+  s0.bank.arcane_rune = 300;   // enough for the first few goblins
+  return s0;
 }
 
 // Bring an older or partial save up to the current shape.
@@ -30,6 +47,10 @@ export function migrate(raw) {
   s.skills = { ...fresh.skills, ...(raw.skills || {}) };
   s.stats = { ...fresh.stats, ...(raw.stats || {}) };
   s.bank = raw.bank || {};
+  if (raw.kills === undefined) s.bank = { ...fresh.bank, ...s.bank };   // saves from before combat get the starter runes
+  for (const k of ['equip', 'kills', 'records', 'dungeonClears']) s[k] = raw[k] || {};
+  s.bag = raw.bag || [];
+  s.rotation = fresh.rotation.map((d, i) => (raw.rotation ? raw.rotation[i] ?? null : d));
   s.mastery = raw.mastery || {};
   s.pool = raw.pool || {};
   s.tools = raw.tools || {};

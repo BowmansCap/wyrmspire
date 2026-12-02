@@ -6,9 +6,12 @@ import { applyAway } from './engine/offline.js';
 import { SKILL_BY_ID } from './data/skills.js';
 import { ACTION_BY_ID } from './data/actions.js';
 import { ITEM_BY_ID } from './data/items.js';
+import { MONSTER_BY_ID, DUNGEON_BY_ID } from './data/monsters.js';
 import { mountApp, refresh, frame, rerender } from './ui/app.js';
 import { showAwaySummary } from './ui/offline.js';
+import { showDeath } from './ui/combat.js';
 import { toast } from './ui/dom.js';
+import { gearName, rarityOf } from './ui/text.js';
 
 initGame();
 let lastSeenState = game.state;
@@ -23,8 +26,17 @@ function announce(sum) {
   for (const id of sum.unlocks) toast(`Unlocked: ${ACTION_BY_ID[id].name}`, 'unlock');
   for (const [id, lv] of Object.entries(sum.masteryUps)) if (lv % 5 === 0 || lv === 99) toast(`${ACTION_BY_ID[id].name} mastery ${lv}`, 'unlock');
   for (const id of sum.buffsOut || []) toast(`${ITEM_BY_ID[id].name} ran out`);
+  for (const g of sum.gear) if (sum.wasCombat || g.rarity >= 2) toast(`${rarityOf(g).name} ${gearName(g)}!`, g.rarity >= 2 ? 'level' : 'unlock');
+  for (const id of Object.keys(sum.kills)) {
+    const m = MONSTER_BY_ID[id];
+    if (m.boss && game.state.kills[id] === 1) toast(`${m.name} defeated! A new zone opens.`, 'level');
+  }
+  if (sum.dungeonClears) toast(`${DUNGEON_BY_ID[game.state.combat?.dungeon?.id]?.name || 'Dungeon'} cleared! Chest collected.`, 'level');
   if (sum.stopped) toast(sum.stopped);
+  if (sum.died) showDeath(sum);
 }
+
+const happened = sum => sum.actions || sum.hits?.length || Object.keys(sum.kills).length || sum.died;
 
 // One step of the clock. Short gaps are live play; long gaps (tab asleep,
 // phone locked, app closed) go through the offline path and get a summary.
@@ -38,8 +50,8 @@ function step() {
     if (sum) { showAwaySummary(sum); refresh(); save(); }
     return;
   }
-  const sum = processTime(game.state, dt);
-  if (sum.actions) { announce(sum); refresh(); }
+  const sum = processTime(game.state, dt, Math.random, true);
+  if (happened(sum)) { announce(sum); refresh(sum); }
 }
 
 // Time away since the last save.

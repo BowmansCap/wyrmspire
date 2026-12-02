@@ -4,6 +4,8 @@
 //   rare:  [item, chance] extra rolls (chances under 5% count as "rare finds" for luck bonuses)
 //   in:    [item, qty] consumed per action (crafting)
 //   cat:   heading the action is listed under
+//   gear:  id of a gear base (data/gear.js); the action makes one piece with rolled rarity and affixes
+import { GEAR_BASES, CRAFT_COST, CRAFT_LEVELS } from './gear.js';
 import { FOODS, cookedId, TIER_NAMES, TIER_ORES, TIER_HIDES, TOOL_TYPES, RUNE_SCHOOLS } from './items.js';
 
 const pairs = (list, key) => (list || []).map(([item, v]) => ({ item, [key]: v }));
@@ -100,16 +102,25 @@ const alchemy = [
   P('brew_mastery',         'mastery_draught', 'Mastery Draught',         50, 7.0, [['frostcap', 2], ['herb_seed', 1]]),
   P('brew_lucky',           'lucky_philtre',   'Lucky Philtre',           60, 8.0, [['emberroot', 2], ['pearl', 1]]),
   P('brew_greater_haste',   'greater_haste',   'Greater Potion of Haste', 75, 9.0, [['nightshade', 2], ['beast_fang', 2]]),
+  P('brew_wardstone',       'wardstone_tonic', 'Wardstone Tonic',         8,  4.5, [['goblin_tooth', 2], ['bones', 2]], 1, 'Battle potions'),
+  P('brew_firebrand',       'firebrand',       'Firebrand Elixir',        16, 5.0, [['spider_silk', 1], ['thornberry', 2]], 1, 'Battle potions'),
+  P('brew_starsight',       'starsight',       'Starsight Draught',       26, 5.5, [['grave_dust', 1], ['whisperbloom', 2]], 1, 'Battle potions'),
+  P('brew_thornblood',      'thornblood',      'Thornblood Tonic',        32, 6.0, [['spider_silk', 2], ['gravemoss', 2]], 1, 'Battle potions'),
+  P('brew_rimeheart',       'rimeheart',       'Rimeheart Philtre',       42, 6.5, [['yeti_fur', 1], ['frostcap', 2]], 1, 'Battle potions'),
+  P('brew_vitality',        'vitality_elixir', 'Elixir of Vitality',      48, 7.0, [['yeti_fur', 2], ['gravemoss', 2]], 1, 'Battle potions'),
+  P('brew_nightveil',       'nightveil',       'Nightveil Draught',       58, 7.5, [['magma_core', 1], ['emberroot', 2]], 1, 'Battle potions'),
+  P('brew_seers',           'seers_draught',   "Seer's Draught",          72, 8.5, [['hag_eye', 1], ['nightshade', 2]], 1, 'Battle potions'),
+  P('brew_dragonbane',      'dragonbane',      'Dragonbane Elixir',       88, 10.0, [['drake_claw', 1], ['dragonthistle', 2]], 1, 'Battle potions'),
   P('brew_dragons_insight', 'dragons_insight', "Dragon's Insight",        90, 10.0, [['dragonthistle', 2], ['star_sapphire', 1]]),
 ];
 
 // ---------- Runecrafting ----------
 // Each school's rune can be carved from four grades of crystal; better crystal gives more runes.
 const RUNE_GRADES = [
-  { crystal: 'mana_shard',        label: 'Shard',     base: 1,  step: [0, 2, 5, 8, 12], time: 2.5, qty: 2 },
-  { crystal: 'mana_crystal',      label: 'Clear',     base: 20, step: [0, 2, 4, 6, 8],  time: 3.5, qty: 5 },
-  { crystal: 'radiant_crystal',   label: 'Radiant',   base: 50, step: [0, 2, 4, 6, 8],  time: 5.0, qty: 12, ink: 1 },
-  { crystal: 'prismatic_crystal', label: 'Prismatic', base: 80, step: [0, 2, 4, 6, 8],  time: 7.0, qty: 30, ink: 2 },
+  { crystal: 'mana_shard',        label: 'Shard',     base: 1,  step: [0, 2, 5, 8, 12], time: 2.5, qty: 8 },
+  { crystal: 'mana_crystal',      label: 'Clear',     base: 20, step: [0, 2, 4, 6, 8],  time: 3.5, qty: 20 },
+  { crystal: 'radiant_crystal',   label: 'Radiant',   base: 50, step: [0, 2, 4, 6, 8],  time: 5.0, qty: 45, ink: 1 },
+  { crystal: 'prismatic_crystal', label: 'Prismatic', base: 80, step: [0, 2, 4, 6, 8],  time: 7.0, qty: 100, ink: 2 },
 ];
 const runecrafting = [
   ...RUNE_GRADES.flatMap(g => RUNE_SCHOOLS.map((s, i) => {
@@ -117,9 +128,9 @@ const runecrafting = [
     return A('runecrafting', `rune_${s.key}_${g.label.toLowerCase()}`, `${s.name} Rune (${g.label})`, lvl, g.time, cx(lvl, g.time),
       [[`${s.key}_rune`, g.qty]], [], [[g.crystal, 1], ...(g.ink ? [['runic_ink', g.ink]] : [])], `${g.label} runes`);
   })),
-  A('runecrafting', 'rune_binding', 'Binding Rune', 25, 5.0, cx(25, 5, 1.5), [['binding_rune', 2]], [], [['mana_crystal', 1], ['rough_gem', 1]], 'Utility runes'),
-  A('runecrafting', 'rune_chaos',   'Chaos Rune',   60, 7.0, cx(60, 7, 1.5), [['chaos_rune', 2]],   [], [['radiant_crystal', 1], ['runic_ink', 1], ['cut_gem', 1]], 'Utility runes'),
-  A('runecrafting', 'rune_wyrm',    'Wyrm Rune',    85, 9.0, cx(85, 9, 1.5), [['wyrm_rune', 2]],    [], [['prismatic_crystal', 1], ['dragonglass', 1], ['runic_ink', 2]], 'Utility runes'),
+  A('runecrafting', 'rune_binding', 'Binding Rune', 25, 5.0, cx(25, 5, 1.5), [['binding_rune', 6]], [], [['mana_crystal', 1], ['rough_gem', 1]], 'Utility runes'),
+  A('runecrafting', 'rune_chaos',   'Chaos Rune',   60, 7.0, cx(60, 7, 1.5), [['chaos_rune', 6]],   [], [['radiant_crystal', 1], ['runic_ink', 1], ['cut_gem', 1]], 'Utility runes'),
+  A('runecrafting', 'rune_wyrm',    'Wyrm Rune',    85, 9.0, cx(85, 9, 1.5), [['wyrm_rune', 6]],    [], [['prismatic_crystal', 1], ['dragonglass', 1], ['runic_ink', 2]], 'Utility runes'),
 ];
 
 // ---------- Enchanting ----------
@@ -134,6 +145,16 @@ const enchanting = [
       [[`${t.key}_t${i + 1}`, 1]], [], [[TIER_ORES[i], TOOL_ORE[i]], [TIER_HIDES[i], TOOL_ORE[i] / 2]], `${tn} tools`);
   })),
 ];
+
+// Staves, robes and jewellery: one recipe per crafted set piece.
+const SLOT_OFFSET = { staff: 1, tome: 2, hat: 3, robe: 4, gloves: 5, boots: 6, amulet: 7, ring: 8 };
+const gearCraft = GEAR_BASES.filter(g => g.set && !g.dungeon).map(g => {
+  const i = g.tier - 1, lvl = Math.min(99, CRAFT_LEVELS[i] + SLOT_OFFSET[g.slot]), time = 6 + i;
+  const swap = { ore: TIER_ORES[i], hide: TIER_HIDES[i], essence: `essence_t${g.tier}` };
+  const inp = Object.entries(CRAFT_COST[g.slot]).map(([k, n]) => [swap[k] || k, Math.ceil(n * (1 + 0.25 * i))]);
+  return { ...A('enchanting', `craft_${g.id}`, g.name, lvl, time, cx(lvl, time, 6), [], [], inp, `${TIER_NAMES[i]} tier gear`), gear: g.id };
+});
+enchanting.push(...gearCraft);
 
 export const ACTIONS = [...herbalism, ...mining, ...hunting, ...fishing, ...alchemy, ...enchanting, ...runecrafting, ...cooking];
 

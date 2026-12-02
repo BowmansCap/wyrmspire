@@ -91,7 +91,7 @@ function gearUp() {
   for (const t of TOOL_TYPES) {
     const cur = state.tools[t.skill] ? ITEM_BY_ID[state.tools[t.skill]].tool.tier : 0;
     const best = actionsForSkill('enchanting')
-      .filter(a => ITEM_BY_ID[a.out[0].item].tool?.skill === t.skill && lvl('enchanting') >= a.level && supplyable(a))
+      .filter(a => ITEM_BY_ID[a.out[0]?.item]?.tool?.skill === t.skill && lvl('enchanting') >= a.level && supplyable(a))
       .map(a => ({ a, tier: ITEM_BY_ID[a.out[0].item].tool.tier })).filter(x => x.tier > cur).sort((x, y) => y.tier - x.tier)[0];
     if (!best) continue;
     for (const c of best.a.in) obtain(c.item, c.qty);
@@ -126,7 +126,7 @@ function train(skill, target, depth = 0) {
 }
 
 const hours = ms => (ms / 3600_000).toFixed(1).padStart(7);
-const live = SKILLS.filter(isSkillLive);
+const live = SKILLS.filter(s => isSkillLive(s) && actionsForSkill(s.id).length);
 console.log(`Wyrmspire simulator · gear ${USE_GEAR ? 'on' : 'off'} · ${live.length} skills\n`);
 console.log('Target  ' + live.map(s => s.name.slice(0, 7).padStart(8)).join('') + '   total h');
 const t0 = Date.now();

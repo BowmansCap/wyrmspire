@@ -9,7 +9,7 @@ import { CONFIG } from '../data/config.js';
 import { skillLevel, totalLevel, startAction, stopAction, poolSpendCost, spendPool } from '../engine/actions.js';
 import { actionDurationMs, getMods, masteryLevel, masteryXp, poolCap, poolPct } from '../engine/mods.js';
 import { xpGain } from '../data/formulas.js';
-import { h, tile, itemTile, fmt, toast, sheet } from './dom.js';
+import { h, tile, itemTile, actionTile, fmt, toast, sheet } from './dom.js';
 import { chanceText } from './text.js';
 import { navigate } from './app.js';
 
@@ -31,7 +31,7 @@ export const skillsPage = {
       const lvl = h('span.lvl', live ? `Lv ${skillLevel(s, sk.id)}` : 'Locked');
       const bar = h('div.bar.thin', h('i', { style: `width:${live ? levelProgress(s.skills[sk.id].xp) * 100 : 0}%;background:${sk.color}` }));
       const card = h('button.card.skill' + (live ? '' : '.locked'), {
-        onclick: () => live ? navigate('skill', { id: sk.id }) : toast(`${sk.name} arrives in build stage ${sk.stage}.`),
+        onclick: () => live ? (sk.id === 'spellcasting' ? navigate('combat') : navigate('skill', { id: sk.id })) : toast(`${sk.name} arrives in build stage ${sk.stage}.`),
       }, tile(sk.color, sk.glyph, 'lg'),
         h('div.grow', h('div.name', sk.name, lvl), h('div.sub', live ? sk.blurb : `Coming in stage ${sk.stage}`), bar));
       this.refs[sk.id] = { lvl, bar: bar.firstChild, card };
@@ -63,7 +63,7 @@ function perkList(action, level) {
   return [
     [10, `Every 10 levels: +${p(P.perTen)} ${gathering ? 'chance of double yield' : 'chance to keep materials'} (now +${p(tens * P.perTen)})`, tens > 0],
     [25, `${p(P.speed25)} faster`, level >= 25],
-    [50, gathering ? `+${P.yield50} ${ITEM_BY_ID[action.out[0].item].name} every action` : `+${p(P.craftDouble50)} chance to make double`, level >= 50],
+    [50, gathering ? `+${P.yield50} ${ITEM_BY_ID[action.out[0].item].name} every action` : action.gear ? `+${p(P.craftDouble50)} chance of a higher rarity` : `+${p(P.craftDouble50)} chance to make double`, level >= 50],
     [75, `A further ${p(P.speed75)} faster`, level >= 75],
     [99, gathering ? `+${p(P.cap99)} double yield and twice the rare finds` : `+${p(P.cap99)} chance to keep materials`, level >= 99],
   ];
@@ -95,10 +95,10 @@ export const skillPage = {
       const c = { owned: h('span'), state: h('span.pill'), prog: h('i'), meta: h('div.sub'), needs: h('div.sub.needs'), mlvl: h('b'), mbar: h('i') };
       c.el = h('div.card.action',
         h('button.card-main', { onclick: () => this.toggle(a.id) },
-          itemTile(a.out[0].item, 'lg'),
+          actionTile(a, 'lg'),
           h('div.grow',
             h('div.name', a.name, c.state), c.meta, c.needs,
-            h('div.sub', 'In bank: ', c.owned),
+            h('div.sub', 'Owned: ', c.owned),
             h('div.bar.thin.prog', c.prog))),
         h('button.mastery-btn', { onclick: () => this.openMastery(a.id), 'aria-label': `${a.name} mastery` },
           h('span.label', 'Mast.'), c.mlvl, h('div.bar.thin', c.mbar)));
@@ -134,7 +134,7 @@ export const skillPage = {
         c.meta.textContent = `Unlocks at level ${a.level}`;
       } else {
         const mods = getMods(s, a);
-        c.meta.textContent = `${(actionDurationMs(a, s) / 1000).toFixed(1)}s · ${xpGain(a, mods)} XP · makes ${a.out.map(o => `${o.qty + mods.bonusYield} ${ITEM_BY_ID[o.item].name}`).join(', ')}`;
+        c.meta.textContent = `${(actionDurationMs(a, s) / 1000).toFixed(1)}s · ${xpGain(a, mods)} XP · makes ${a.gear ? '1 piece, random rarity' : a.out.map(o => `${o.qty + mods.bonusYield} ${ITEM_BY_ID[o.item].name}`).join(', ')}`;
       }
       c.needs.hidden = !a.in.length;
       if (a.in.length) {
@@ -143,7 +143,7 @@ export const skillPage = {
           return [i ? ', ' : '', h('span' + (have < n.qty ? '.short' : ''), `${n.qty} ${ITEM_BY_ID[n.item].name} (${fmt(have)})`)];
         }));
       }
-      c.owned.textContent = fmt(s.bank[a.out[0].item] || 0);
+      c.owned.textContent = a.gear ? fmt([...s.bag, ...Object.values(s.equip)].filter(g => g && g.base === a.gear).length) : fmt(s.bank[a.out[0].item] || 0);
       const ml = masteryLevel(s, a.id);
       c.mlvl.textContent = ml;
       c.mbar.style.width = levelProgress(masteryXp(s, a.id)) * 100 + '%';
@@ -163,7 +163,7 @@ export const skillPage = {
     const draw = () => {
       const ml = masteryLevel(s, actionId), mx = masteryXp(s, actionId), cost = poolSpendCost(s, actionId), pool = s.pool[a.skill] || 0;
       body.replaceChildren(...[
-        h('div.row', itemTile(a.out[0].item, 'xl'),
+        h('div.row', actionTile(a, 'xl'),
           h('div.grow', h('div.big', `Mastery ${ml}`),
             h('div.sub', ml >= CONFIG.maxLevel ? 'Maxed' : `${fmt(mx)} / ${fmt(xpForLevel(ml + 1))} mastery XP`),
             h('div.bar', h('i', { style: `width:${levelProgress(mx) * 100}%` })))),

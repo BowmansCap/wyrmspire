@@ -2,19 +2,28 @@
 import { game } from '../game.js';
 import { ACTION_BY_ID } from '../data/actions.js';
 import { SKILL_BY_ID } from '../data/skills.js';
+import { MONSTER_BY_ID, DUNGEON_BY_ID, ZONE_BY_ID } from '../data/monsters.js';
 import { actionDurationMs } from '../engine/mods.js';
 import { stopAction, skillLevel } from '../engine/actions.js';
-import { loadoutPage } from './loadout.js';
-import { h, itemTile, fmt } from './dom.js';
+import { getCombatStats } from '../engine/stats.js';
+import { h, actionTile, monsterTile, fmt, confirmSheet } from './dom.js';
 import { skillsPage, skillPage } from './skills.js';
 import { bankPage } from './bank.js';
 import { morePage, lockedPage } from './more.js';
+import { loadoutPage } from './loadout.js';
+import { combatPage, zonePage } from './combat.js';
+import { gearPage } from './gearui.js';
+import { spellsPage, bestiaryPage } from './spells.js';
 
 const PAGES = {
   skills: skillsPage,
   skill: skillPage,
   loadout: loadoutPage,
-  combat: lockedPage('Combat', 3, 'Auto-battle through seven zones, from the Goblin Warrens to the Dragon Peaks, with five schools of magic.'),
+  combat: combatPage,
+  zone: zonePage,
+  gear: gearPage,
+  spells: spellsPage,
+  bestiary: bestiaryPage,
   bank: bankPage,
   pets: lockedPage('Pets', 4, 'Hatch eggs, raise beasts and evolve them. One fights beside you while the others gather.'),
   more: morePage,
@@ -22,6 +31,8 @@ const PAGES = {
 const TABS = [
   ['skills', 'Skills', '✦'], ['combat', 'Combat', '⚔'], ['bank', 'Bank', '▣'], ['pets', 'Pets', '❖'], ['more', 'More', '☰'],
 ];
+// Which bottom tab is lit for each page
+const TAB_OF = { skill: 'skills', loadout: 'skills', zone: 'combat', gear: 'combat', spells: 'combat', bestiary: 'combat' };
 
 let current = null, currentName = '', els = {};
 
@@ -40,11 +51,20 @@ export function mountApp() {
   }
   els.ab = {
     icon: h('span.ab-icon'), name: h('div.name'), sub: h('div.sub'), prog: h('i'),
-    stop: h('button.btn.stop', { onclick: e => { e.stopPropagation(); stopAction(game.state); game.onChange(); } }, 'Stop'),
+    stop: h('button.btn.stop', { onclick: e => {
+      e.stopPropagation();
+      const stop = () => { stopAction(game.state); game.onChange(); };
+      if (game.state.combat?.dungeon) confirmSheet('Leave the dungeon?', 'The loot chest from this run will be lost.', 'Leave', stop, true);
+      else stop();
+    } }, 'Stop'),
   };
   els.bar.append(
-    h('button.ab-main', { onclick: () => { const a = game.state.active && ACTION_BY_ID[game.state.active.id]; navigate(a ? 'skill' : 'skills', a ? { id: a.skill } : {}); } },
-      els.ab.icon, h('div.grow', els.ab.name, els.ab.sub, h('div.bar.thin', els.ab.prog))),
+    h('button.ab-main', { onclick: () => {
+      const s = game.state;
+      if (s.active?.kind === 'combat') return navigate('combat');
+      const a = s.active && ACTION_BY_ID[s.active.id];
+      navigate(a ? 'skill' : 'skills', a ? { id: a.skill } : {});
+    } }, els.ab.icon, h('div.grow', els.ab.name, els.ab.sub, h('div.bar.thin', els.ab.prog))),
     els.ab.stop);
   navigate('skills');
 }
@@ -57,23 +77,32 @@ export function navigate(name, params = {}) {
   current.render(els.page, params);
   els.title.textContent = current.title;
   els.back.hidden = !current.back;
-  const tab = current.back || name;
+  const tab = TAB_OF[name] || name;
   for (const b of els.nav.children) b.classList.toggle('on', b.dataset.tab === tab);
   updateShell();
 }
 
-let abAction = null;
+let abKey;
 function updateShell() {
   const s = game.state;
   els.gold.textContent = fmt(s.gold);
-  const a = s.active && ACTION_BY_ID[s.active.id];
-  els.bar.classList.toggle('idle', !a);
-  if (a?.id !== abAction) {
-    abAction = a?.id || null;
-    els.ab.icon.replaceChildren(a ? itemTile(a.out[0].item) : '');
+  const fighting = s.active?.kind === 'combat' && s.combat;
+  const a = !fighting && s.active && ACTION_BY_ID[s.active.id];
+  els.bar.classList.toggle('idle', !a && !fighting);
+  els.bar.classList.toggle('fighting', !!fighting);
+  els.ab.stop.textContent = fighting ? 'Flee' : 'Stop';
+  const m = fighting && s.combat.monster && MONSTER_BY_ID[s.combat.monster];
+  const key = fighting ? 'm:' + (m?.id || '') : a?.id || '';
+  if (key !== abKey) {
+    abKey = key;
+    els.ab.icon.replaceChildren(m ? monsterTile(m) : a ? actionTile(a) : '');
     els.ab.prog.style.width = '0%';
   }
-  if (a) {
+  if (fighting) {
+    const d = s.combat.dungeon && DUNGEON_BY_ID[s.combat.dungeon.id];
+    els.ab.name.textContent = m ? m.name : 'Next enemy…';
+    els.ab.sub.textContent = `${d ? d.name : ZONE_BY_ID[MONSTER_BY_ID[s.combat.target].zone].name} · your HP ${fmt(Math.max(0, s.hp))}/${fmt(getCombatStats(s).maxHp)}`;
+  } else if (a) {
     els.ab.name.textContent = a.name;
     els.ab.sub.textContent = `${SKILL_BY_ID[a.skill].name} · Lv ${skillLevel(s, a.skill)}`;
   } else {
@@ -83,7 +112,9 @@ function updateShell() {
 }
 
 // Something changed: refresh the visible numbers without rebuilding the page.
-export function refresh() {
+// `sum` is the engine's summary of what just happened, when there is one.
+export function refresh(sum) {
+  if (sum) current?.onSum?.(sum);
   updateShell();
   current?.update?.();
 }
@@ -91,12 +122,15 @@ export function refresh() {
 // Called every animation frame for smooth progress bars.
 export function frame() {
   const s = game.state;
-  if (s.active) {
+  if (s.active?.kind === 'combat' && s.combat) {
+    const m = s.combat.monster && MONSTER_BY_ID[s.combat.monster];
+    els.ab.prog.style.width = (m ? Math.max(0, s.combat.mhp / m.maxHp) * 100 : 0) + '%';
+  } else if (s.active) {
     const a = ACTION_BY_ID[s.active.id];
-    els.ab.prog.style.width = Math.min(100, s.active.progressMs / actionDurationMs(a, s) * 100) + '%';
+    if (a) els.ab.prog.style.width = Math.min(100, s.active.progressMs / actionDurationMs(a, s) * 100) + '%';
   }
   current?.frame?.();
 }
 
 // A full rebuild, for when the whole save was replaced.
-export const rerender = () => { abAction = undefined; navigate(current?.back || currentName || 'skills'); };
+export const rerender = () => { abKey = undefined; navigate(TAB_OF[currentName] || currentName || 'skills'); };

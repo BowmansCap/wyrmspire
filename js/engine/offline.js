@@ -2,17 +2,23 @@
 import { processTime } from './actions.js';
 import { offlineCapMs } from '../data/formulas.js';
 import { ACTION_BY_ID } from '../data/actions.js';
+import { MONSTER_BY_ID, DUNGEON_BY_ID, ZONE_BY_ID } from '../data/monsters.js';
 
 export function applyAway(state, awayMs, rng = Math.random) {
   if (awayMs <= 0) return null;                 // clock went backwards: no gains
   const cap = offlineCapMs(state);
   const used = Math.min(awayMs, cap);
-  const actionId = state.active?.id || null;
+  let name = null;
+  if (state.active?.kind === 'combat' && state.combat) {
+    const d = state.combat.dungeon && DUNGEON_BY_ID[state.combat.dungeon.id];
+    name = d ? d.name : `Fighting in ${ZONE_BY_ID[MONSTER_BY_ID[state.combat.target].zone].name}`;
+  } else if (state.active) name = ACTION_BY_ID[state.active.id]?.name || null;
   const sum = processTime(state, used, rng);
+  sum.noRunes = !!(state.combat && state.combat.monster && !state.combat.cur);   // ended up on Wand Spark
   sum.awayMs = awayMs;
   sum.capMs = cap;
   sum.overCapMs = Math.max(0, awayMs - cap);
-  sum.actionName = actionId ? ACTION_BY_ID[actionId]?.name : null;
-  sum.idle = !actionId;
+  sum.actionName = name;
+  sum.idle = !name;
   return sum;
 }

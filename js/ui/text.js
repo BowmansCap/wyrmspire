@@ -39,3 +39,23 @@ export function describeItem(item) {
 
 export const chanceText = c => c >= 0.1 ? `${Math.round(c * 100)}%` : c >= 0.01 ? `${(c * 100).toFixed(1)}%` : `1 in ${Math.round(1 / c)}`;
 export const itemName = id => ITEM_BY_ID[id].name;
+
+// ---------- Combat and gear text ----------
+import { STAT_LABELS, FLAT_STATS, GEAR_BY_ID, RARITIES, AFFIX_BY_ID, SETS } from '../data/gear.js';
+import { SCHOOL_BY_ID } from '../data/combat.js';
+
+export function statText(stat, value) {
+  const label = STAT_LABELS[stat] || stat;
+  if (FLAT_STATS.has(stat)) return `+${Math.round(value)} ${label}`;
+  const p = value * 100;
+  return `+${p >= 10 || Number.isInteger(+p.toFixed(1)) ? Math.round(p * 10) / 10 : p.toFixed(1)}% ${label}`;
+}
+export const affixLine = a => statText(AFFIX_BY_ID[a.id].stat, a.value);
+export const gearName = g => GEAR_BY_ID[g.base].name;
+export const rarityOf = g => RARITIES[g.rarity];
+export const baseStatLine = base => Object.entries(base.stats).map(([s, v]) => statText(s, v)).join(' · ');
+export const setBonusLines = setId => Object.entries(SETS[setId].bonuses).map(([n, effects]) => [+n, effects.map(e => statText(e.stat, e.value)).join(', ')]);
+export const AFF_MARK = { weak: '▲', resist: '▼', immune: '✕' };
+export const AFF_WORD = { weak: 'weak to', resist: 'resists', immune: 'immune to' };
+export const affinityList = monster => Object.entries(monster.aff).map(([school, kind]) => ({ school: SCHOOL_BY_ID[school], kind }));
+export const fmtSecs = ms => ms == null || !isFinite(ms) ? '-' : ms >= 60000 ? `${Math.floor(ms / 60000)}m ${Math.round(ms % 60000 / 1000)}s` : `${(ms / 1000).toFixed(1)}s`;

@@ -175,3 +175,49 @@ textarea.code { width: 100%; background: #0f0b18; color: var(--text); border: 2p
 .card-main .name { align-items: flex-start; }
 .pill, .lvl { flex: none; white-space: nowrap; }
 .sheet-body > * { flex-shrink: 0; }
+
+/* ---------- Stage 3: combat, gear, spells ---------- */
+.quad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.quad .btn { padding: 8px 4px; }
+.btn.small { flex: none; min-height: 44px; padding: 6px 12px; font-size: 13px; }
+.btn.stop { background: #5a2434; border-color: #8a3448; }
+.btn .sub { font-weight: 400; }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.chip { font-size: 12px; font-weight: 700; padding: 1px 6px; border: 1px solid var(--c); color: var(--c); white-space: nowrap; }
+.chip.weak { background: color-mix(in srgb, var(--c) 22%, transparent); }
+.chip.resist, .chip.immune { opacity: .75; border-style: dashed; }
+.tile.gear { box-shadow: 0 0 0 2px var(--r), inset -4px -4px 0 rgba(0,0,0,.28), inset 4px 4px 0 rgba(255,255,255,.18); margin: 2px; }
+.tile.monster { border-radius: 30% 30% 12% 12%; }
+.tile.boss { box-shadow: 0 0 0 2px var(--gold), inset -4px -4px 0 rgba(0,0,0,.28), inset 4px 4px 0 rgba(255,255,255,.18); }
+.tile.flash { animation: flash .18s; }
+@keyframes flash { 0% { filter: brightness(3) saturate(0); transform: translateX(2px); } 100% { filter: none; transform: none; } }
+div.mastery-btn { pointer-events: none; }
+
+.fight { display: flex; flex-direction: column; gap: 8px; padding: 12px; background: var(--panel); border: 2px solid var(--gold); }
+.arena { position: relative; display: flex; justify-content: space-between; align-items: flex-end; min-height: 96px; padding: 4px 8px;
+  background: linear-gradient(#1a1428, #0f0b18); border: 2px solid var(--line); }
+.arena .side { display: flex; flex-direction: column; align-items: center; gap: 4px; max-width: 45%; text-align: center; }
+.arena .side .name { font-size: 13px; font-weight: 700; }
+.floats { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.float { position: absolute; top: 34px; font: 700 18px var(--head); color: var(--c); text-shadow: 1px 1px 0 #000, -1px -1px 0 #000;
+  animation: floatup .9s ease-out forwards; white-space: nowrap; }
+.float.right { right: calc(14% + var(--x)); }
+.float.left { left: calc(14% + var(--x)); }
+.float.crit { font-size: 24px; }
+.float.miss { font-size: 13px; opacity: .7; }
+.float.burn { font-size: 13px; top: 54px; }
+@keyframes floatup { from { transform: translateY(8px); opacity: 1; } to { transform: translateY(-34px); opacity: 0; } }
+.bars { display: flex; flex-direction: column; gap: 5px; }
+.barline { display: grid; grid-template-columns: 52px 1fr 92px; align-items: center; gap: 8px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.barline > :last-child { text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bar.hp i { background: var(--good); }
+.bar.hp.enemy i { background: var(--bad); }
+.bar.atk i { background: var(--ember); }
+.loot-log { min-height: 18px; }
+.loot-log .sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.loot-log .sub:first-child { color: var(--text); }
+#activebar.fighting .bar i { background: var(--bad); }
+.statgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.statgrid b { font-variant-numeric: tabular-nums; }
+button.banner { width: 100%; }
+.coin.big-coin { width: 24px; height: 24px; margin: 4px; flex: none; }

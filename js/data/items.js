@@ -2,8 +2,8 @@
 //   value: sell price in gold      color: placeholder sprite colour until the art stage
 //   heal:  HP restored (healing food, used by combat from stage 3)
 //   buff:  { slot: 'potion' | 'feast', charges, effects: [{ stat, value, on }] }
-//          stat: time (negative = faster), xp, masteryXp, double, preserve, rare
-//          on:   'all' | 'gathering' | 'crafting' | [skill ids]
+//          stat: time (negative = faster), xp, masteryXp, double, preserve, rare, or any combat stat (see data/gear.js)
+//          on:   'all' | 'gathering' | 'crafting' | 'combat' | [skill ids]
 //   tool:  { skill, tier }  gathering tool, speeds up its skill (see CONFIG.toolSpeedPerTier)
 const I = (id, name, value, color, desc, extra = {}) => ({ id, name, value, color, desc, ...extra });
 const buff = (slot, charges, ...effects) => ({ buff: { slot, charges, effects: effects.map(([stat, value, on]) => ({ stat, value, on })) } });
@@ -142,6 +142,42 @@ export const ITEMS = [
     buff('potion', 60, ['xp', 0.12, 'all'])),
   I('runic_ink',       'Runic Ink',        30,  '#3c3c6a', 'Needed to carve the stronger runes.'),
   I('hatching_tonic',  'Hatching Tonic',   50,  '#f0b0c0', 'Warms an egg until it hatches. For Beast Taming.'),
+
+  // ---------- Combat potions (Alchemy). One charge per kill. ----------
+  I('wardstone_tonic', 'Wardstone Tonic',   40,   '#a0a0b0', 'Skin like slate.',
+    buff('potion', 60, ['wardPct', 0.20, 'combat'])),
+  I('firebrand',       'Firebrand Elixir',  70,   '#e0603c', 'Your breath smokes.',
+    buff('potion', 60, ['dmg_fire', 0.15, 'combat'])),
+  I('starsight',       'Starsight Draught', 110,  '#6ac4e0', 'The air fills with faint lines.',
+    buff('potion', 60, ['dmg_arcane', 0.15, 'combat'])),
+  I('thornblood',      'Thornblood Tonic',  140,  '#6fae4a', 'Sap in your veins.',
+    buff('potion', 60, ['dmg_nature', 0.15, 'combat'])),
+  I('rimeheart',       'Rimeheart Philtre', 220,  '#9ad8f0', 'Cold from the inside out.',
+    buff('potion', 60, ['dmg_frost', 0.15, 'combat'])),
+  I('vitality_elixir', 'Elixir of Vitality',260,  '#e04a6a', 'You feel twice your size.',
+    buff('potion', 60, ['hpPct', 0.15, 'combat'])),
+  I('nightveil',       'Nightveil Draught', 420,  '#9a6ad0', 'Shadows lean towards you.',
+    buff('potion', 60, ['dmg_shadow', 0.15, 'combat'])),
+  I('seers_draught',   "Seer's Draught",    700,  '#f0e07a', 'You see the weak point before you look.',
+    buff('potion', 60, ['crit', 0.08, 'combat'])),
+  I('dragonbane',      'Dragonbane Elixir', 1600, '#3cd0a0', 'Every spell lands harder.',
+    buff('potion', 60, ['allDmg', 0.15, 'combat'])),
+
+  // ---------- Monster drops ----------
+  I('essence_t1', 'Faint Essence',  5,   '#c4703c', 'Tier 1 essence from the Goblin Warrens. Enchanting binds it into gear.'),
+  I('essence_t2', 'Wild Essence',   12,  '#6fae4a', 'Tier 2 essence from the Whispering Wood.'),
+  I('essence_t3', 'Grave Essence',  26,  '#a0a0c0', 'Tier 3 essence from the Sunken Crypt.'),
+  I('essence_t4', 'Frost Essence',  45,  '#8ac0e0', 'Tier 4 essence from the Frostfang Tundra.'),
+  I('essence_t5', 'Ember Essence',  75,  '#f0703c', 'Tier 5 essence from the Emberforge Wastes.'),
+  I('essence_t6', 'Shadow Essence', 120, '#7a5ab0', 'Tier 6 essence from the Shadowfen.'),
+  I('essence_t7', 'Dragon Essence', 200, '#3cd0a0', 'Tier 7 essence from the Dragon Peaks.'),
+  I('goblin_tooth', 'Goblin Tooth', 4,   '#d8d0a0', 'Alchemy reagent from the Goblin Warrens.'),
+  I('spider_silk',  'Spider Silk',  10,  '#e8e8f0', 'Alchemy reagent from the Whispering Wood.'),
+  I('grave_dust',   'Grave Dust',   22,  '#9a9a8a', 'Alchemy reagent from the Sunken Crypt.'),
+  I('yeti_fur',     'Yeti Fur',     40,  '#e0f0f8', 'Alchemy reagent from the Frostfang Tundra.'),
+  I('magma_core',   'Magma Core',   65,  '#f0503c', 'Alchemy reagent from the Emberforge Wastes.'),
+  I('hag_eye',      "Hag's Eye",    100, '#b0d05a', 'Alchemy reagent from the Shadowfen.'),
+  I('drake_claw',   'Drake Claw',   170, '#c44a4a', 'Alchemy reagent from the Dragon Peaks.'),
 
   // ---------- Enchanting ----------
   I('cut_gem', 'Cut Gem', 16, '#e07ab0', 'Faceted and ready to hold an enchantment.'),

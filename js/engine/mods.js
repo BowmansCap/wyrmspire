@@ -7,6 +7,7 @@ import { ACTIONS } from '../data/actions.js';
 import { MASTERY } from '../data/mastery.js';
 import { CONFIG } from '../data/config.js';
 import { levelForXp, durationMs, xpGain } from '../data/formulas.js';
+import { gearEffects } from './stats.js';
 
 export const masteryXp = (state, actionId) => state.mastery[actionId] || 0;
 export const masteryLevel = (state, actionId) => levelForXp(masteryXp(state, actionId));
@@ -24,6 +25,7 @@ export function effectApplies(effect, skill) {
   if (on === 'all') return true;
   if (on === 'gathering') return skill.group === 'Gathering';
   if (on === 'crafting') return skill.group === 'Crafting';
+  if (on === 'combat') return skill.group === 'Combat';
   return Array.isArray(on) && on.includes(skill.id);
 }
 export const buffApplies = (itemId, skill) => ITEM_BY_ID[itemId].buff.effects.some(e => effectApplies(e, skill));
@@ -70,6 +72,13 @@ export function getMods(state, action) {
   // Potions and feasts
   for (const b of activeBuffs(state)) {
     for (const e of ITEM_BY_ID[b.id].buff.effects) if (effectApplies(e, skill)) apply(m, e.stat, e.value);
+  }
+
+  // Gear affixes and permanent account bonuses that reach outside combat
+  for (const e of gearEffects(state)) {
+    if (e.stat === 'xpAll') m.xp += e.value;
+    else if (e.stat === 'skillXp' && skill.group !== 'Combat') m.xp += e.value;
+    else if (e.stat === 'gatherSpeed' && gathering) m.time -= e.value;
   }
 
   m.preserve = Math.min(0.8, m.preserve);
